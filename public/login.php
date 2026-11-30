@@ -19,6 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (tentativas_recentes($email) >= MAX_TENTATIVAS) {
         // Bloqueio temporário (desafio adicional).
         $erro = 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
+        registrar_auditoria('login_bloqueado', 'e-mail: ' . $email);
     } else {
         $cmd = $pdo->prepare('SELECT id, password_hash FROM users WHERE email = :e');
         $cmd->execute(['e' => $email]);
@@ -32,9 +33,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             session_regenerate_id(true);          // RS08: novo ID depois do login
             $_SESSION = ['user_id' => (int) $u['id'], 'ultimo_acesso' => time()];
             limpar_tentativas($email);
+            registrar_auditoria('login_ok', '', (int) $u['id']);
             redirecionar('index.php');
         }
         registrar_tentativa($email);
+        registrar_auditoria('login_falhou', 'e-mail: ' . $email);
         $erro = 'E-mail ou senha incorretos.';     // mensagem genérica
     }
 }

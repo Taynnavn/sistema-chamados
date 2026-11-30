@@ -278,6 +278,52 @@ igual "paginação do funcionário não vaza chamados alheios" "$(corpo $JC2 "$B
 tem "admin pagina todos os chamados" "$(corpo $JR2 "$B/admin/index.php")" "página 1 de"
 sql "DELETE FROM tickets WHERE titulo LIKE 'Extra %'"
 
+echo "== Registro de auditoria"
+sql "DELETE FROM auditoria"
+JC3=$d/carlos3; JR3=$d/roberto3; JN=$d/novo
+entrar $JC3 carlos@empresa.test >/dev/null
+igual "login ok é registrado" "$(sql "SELECT COUNT(*) FROM auditoria WHERE acao='login_ok' AND user_id=$CARLOS")" 1
+entrar $JN carlos@empresa.test "senhaerrada-XYZ" >/dev/null
+igual "login errado é registrado" "$(sql "SELECT COUNT(*) FROM auditoria WHERE acao='login_falhou' AND detalhe='e-mail: carlos@empresa.test'")" 1
+igual "senha digitada NÃO vai para o log" "$(sql "SELECT COUNT(*) FROM auditoria WHERE detalhe LIKE '%senhaerrada-XYZ%' OR detalhe LIKE '%$SENHA%'")" 0
+igual "hash de senha NÃO vai para o log" "$(sql "SELECT COUNT(*) FROM auditoria WHERE detalhe LIKE '%\$2y\$%'")" 0
+T=$(token $JC3 "$B/chamado-novo.php")
+curl -s -o /dev/null -b $JC3 -c $JC3 --data-urlencode "csrf=$T" --data-urlencode "titulo=Teste auditoria" --data-urlencode "descricao=descricao de teste" -d "categoria=outros&prioridade=baixa" "$B/chamado-novo.php"
+NOVO=$(sql "SELECT id FROM tickets WHERE titulo='Teste auditoria'")
+igual "chamado criado é registrado" "$(sql "SELECT COUNT(*) FROM auditoria WHERE acao='chamado_criado' AND detalhe='chamado #$NOVO' AND user_id=$CARLOS")" 1
+T=$(token $JC3 "$B/chamado-editar.php?id=$NOVO")
+curl -s -o /dev/null -b $JC3 -c $JC3 --data-urlencode "csrf=$T" --data-urlencode "titulo=Teste auditoria 2" --data-urlencode "descricao=descricao de teste" -d "categoria=outros&prioridade=baixa" "$B/chamado-editar.php?id=$NOVO"
+igual "edição é registrada" "$(sql "SELECT COUNT(*) FROM auditoria WHERE acao='chamado_editado' AND detalhe='chamado #$NOVO'")" 1
+entrar $JR3 roberto@empresa.test >/dev/null
+T=$(token $JR3 "$B/admin/chamado.php?id=$NOVO")
+curl -s -o /dev/null -b $JR3 -c $JR3 -d "csrf=$T&status=em_atendimento&resposta=ok" "$B/admin/chamado.php?id=$NOVO"
+igual "mudança de status é registrada" "$(sql "SELECT COUNT(*) FROM auditoria WHERE acao='status_alterado' AND detalhe='chamado #$NOVO: pendente -> em_atendimento'")" 1
+T=$(token $JR3 "$B/admin/excluir.php?id=$NOVO")
+curl -s -o /dev/null -b $JR3 -c $JR3 -d "csrf=$T&id=$NOVO" "$B/admin/excluir.php"
+igual "exclusão pelo admin é registrada" "$(sql "SELECT COUNT(*) FROM auditoria WHERE acao='chamado_excluido_admin' AND detalhe='chamado #$NOVO'")" 1
+T=$(token $JC3 "$B/chamado-novo.php")
+curl -s -o /dev/null -b $JC3 -c $JC3 --data-urlencode "csrf=$T" --data-urlencode "titulo=Para excluir" --data-urlencode "descricao=descricao de teste" -d "categoria=outros&prioridade=baixa" "$B/chamado-novo.php"
+EXC=$(sql "SELECT id FROM tickets WHERE titulo='Para excluir'")
+T=$(token $JC3 "$B/chamado-excluir.php?id=$EXC")
+curl -s -o /dev/null -b $JC3 -c $JC3 -d "csrf=$T&id=$EXC" "$B/chamado-excluir.php"
+igual "exclusão pelo dono é registrada" "$(sql "SELECT COUNT(*) FROM auditoria WHERE acao='chamado_excluido' AND detalhe='chamado #$EXC'")" 1
+T=$(token $JN "$B/cadastro.php")
+curl -s -o /dev/null -b $JN -c $JN --data-urlencode "csrf=$T" --data-urlencode "nome=Pessoa Nova" --data-urlencode "email=nova@empresa.test" --data-urlencode "senha=$SENHA" --data-urlencode "confirmar=$SENHA" "$B/cadastro.php"
+igual "cadastro é registrado com o id do novo usuário" "$(sql "SELECT COUNT(*) FROM auditoria a JOIN users u ON u.id=a.user_id WHERE a.acao='cadastro' AND u.email='nova@empresa.test'")" 1
+tem "log guarda o IP" "$(sql "SELECT ip FROM auditoria WHERE acao='login_ok' LIMIT 1")" "127.0.0.1"
+T=$(token $JC3 "$B/index.php")
+curl -s -o /dev/null -b $JC3 -c $JC3 -d "csrf=$T" "$B/logout.php"
+igual "logout é registrado" "$(sql "SELECT COUNT(*) FROM auditoria WHERE acao='logout' AND user_id=$CARLOS")" 1
+igual "logout sem token NÃO é registrado" "$(code $JR3 -X POST "$B/logout.php"; sql "SELECT COUNT(*) FROM auditoria WHERE acao='logout' AND user_id=$(sql "SELECT id FROM users WHERE nome='Roberto'")" )" "4030"
+echo "-- página de auditoria"
+entrar $JC3 carlos@empresa.test >/dev/null
+igual "Carlos em admin/auditoria.php dá 403" "$(code $JC3 $B/admin/auditoria.php)" 403
+igual "anônimo em admin/auditoria.php vai ao login" "$(curl -s -o /dev/null -w '%{http_code}' $B/admin/auditoria.php)" 303
+igual "admin abre admin/auditoria.php (200)" "$(code $JR3 $B/admin/auditoria.php)" 200
+tem "página mostra as ações" "$(corpo $JR3 $B/admin/auditoria.php)" "status_alterado"
+igual "página em lista (pagina[]) responde 200" "$(code $JR3 "$B/admin/auditoria.php?pagina[]=2")" 200
+sql "DELETE FROM users WHERE email='nova@empresa.test'"
+
 echo; echo "Resultado: $OK ok, $FALHA falha(s)"
 rm -rf $d
 [ $FALHA -eq 0 ]

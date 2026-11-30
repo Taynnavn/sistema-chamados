@@ -16,6 +16,7 @@ if (!$c) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exigir_post_com_csrf();
     $pdo->prepare('DELETE FROM tickets WHERE id = :id')->execute(['id' => $id]);
+    registrar_auditoria('chamado_excluido_admin', 'chamado #' . $id);
     avisar('Chamado excluído.');
     redirecionar('admin/index.php');
 }

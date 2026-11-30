@@ -9,16 +9,16 @@ Sistema seguro de chamados de suporte técnico (Atividade Final, Desenvolvimento
 | Quem usa? | Funcionário (abre e acompanha chamados) e Administrador (atende todos). |
 | O que não pode acontecer? | Um funcionário ver, alterar ou apagar chamado de outro; virar administrador; mudar status; contornar regras pela URL ou escondendo/mostrando botões. |
 | O que é MVP? | Cadastro, login e logout, CRUD de chamados do funcionário, atendimento pelo administrador (status e resposta), painel com indicadores e os requisitos RS01 a RS10. |
-| O que ficou como extra? | Bloqueio por tentativas, expiração por inatividade, filtro por status, pesquisa por texto, paginação, testes automatizados. |
-| O que ficou de fora? | Paginação e registro de auditoria. |
+| O que ficou como extra? | Bloqueio por tentativas, expiração por inatividade, filtro por status, pesquisa por texto, paginação, registro de auditoria, testes automatizados. |
+| O que ficou de fora? | Recuperação de senha, HTTPS local e limite de requisições por IP. |
 
 ## 2. Priorização (MoSCoW)
 
 | Prioridade | Itens |
 |---|---|
 | Must | RF01 a RF05 e RS01 a RS10 |
-| Should | Bloqueio temporário de login; expiração por inatividade; filtro por status; pesquisa por texto; paginação; testes automatizados |
-| Could | Registro de auditoria |
+| Should | Bloqueio temporário de login; expiração por inatividade; filtro por status; pesquisa por texto; paginação; registro de auditoria; testes automatizados |
+| Could | Recuperação de senha |
 | Won't | Recuperação de senha; envio de e-mail; anexos; gestão de usuários pela tela |
 
 ## 3. Backlog técnico
@@ -37,6 +37,7 @@ Sistema seguro de chamados de suporte técnico (Atividade Final, Desenvolvimento
 | B10 | Área do administrador | RF04, RS03 | B06 | Vê todos, vê o autor, muda status no fluxo, responde, exclui qualquer um |
 | B11 | Painel de indicadores | RF05 | B08, B10 | Contagens vindas do banco, respeitando o perfil |
 | B12 | Token CSRF em todo POST | RS07 | B03 | POST sem token válido recebe 403 |
+| B12b | Registro de auditoria | Extra | B10 | Login, logout, cadastro e ações em chamados gravados sem senha; só o admin lê |
 | B13 | Auditoria de segurança e testes | Seção 8 | B01 a B12 | Os 12 testes do checklist e extras executados e registrados |
 | B14 | Documentação | Seção 9 | B13 | README, PLANEJAMENTO, SEGURANCA, TESTES, PROMPTS |
 

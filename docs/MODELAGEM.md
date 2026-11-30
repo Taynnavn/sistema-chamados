@@ -1,6 +1,6 @@
 # MODELAGEM DO BANCO DE DADOS
 
-Banco relacional MySQL. Duas entidades principais, `users` e `tickets`, com relação 1:N (um usuário abre vários chamados; cada chamado pertence a exatamente um usuário). O script de criação é `database/schema.sql`.
+Banco relacional MySQL. Duas entidades principais, `users` e `tickets` (mais duas tabelas de apoio: `login_tentativas` e `auditoria`), com relação 1:N (um usuário abre vários chamados; cada chamado pertence a exatamente um usuário). O script de criação é `database/schema.sql`.
 
 ## 1. Diagrama
 
@@ -65,6 +65,10 @@ erDiagram
 |---|---|
 | `idx_tickets_user (user_id)` | Listar os chamados de um funcionário e acelerar a chave estrangeira. |
 | `idx_tickets_status (status)` | Contar chamados por status no painel. |
+
+### Tabela de apoio `auditoria`
+
+Registro de quem fez o quê (login, logout, cadastro, abrir, editar, excluir e mudar status de chamados). Campos: `user_id` (nulo quando ninguém está logado, sem chave estrangeira de propósito para o histórico sobreviver mesmo se o usuário for apagado), `acao` (texto curto), `detalhe` (até 255 caracteres; **nunca** senha), `ip` (até 45 caracteres, cabe IPv6) e `criado_em`. O índice em `criado_em` ajuda a listar do mais novo para o mais antigo.
 
 ### Tabela de apoio `login_tentativas`
 

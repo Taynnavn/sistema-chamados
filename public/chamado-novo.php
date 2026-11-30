@@ -15,6 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                               VALUES (:u, :t, :d, :c, :p)');
         $cmd->execute(['u' => $usuario['id'], 't' => $v['titulo'], 'd' => $v['descricao'],
                        'c' => $v['categoria'], 'p' => $v['prioridade']]);
+        registrar_auditoria('chamado_criado', 'chamado #' . $pdo->lastInsertId());
         avisar('Chamado aberto com sucesso.');
         redirecionar('index.php');
     }

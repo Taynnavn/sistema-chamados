@@ -90,3 +90,18 @@ function limpar_tentativas($email)
     global $pdo;
     $pdo->prepare('DELETE FROM login_tentativas WHERE email = :e')->execute(['e' => $email]);
 }
+
+// Registro de auditoria. $detalhe nunca deve conter senha. Se $user_id não for informado,
+// usa o usuário da sessão (ou nulo, se ninguém estiver logado).
+function registrar_auditoria($acao, $detalhe = '', $user_id = null)
+{
+    global $pdo;
+    $user_id = $user_id ?? ($_SESSION['user_id'] ?? null);
+    $cmd = $pdo->prepare('INSERT INTO auditoria (user_id, acao, detalhe, ip) VALUES (:u, :a, :d, :ip)');
+    $cmd->execute([
+        'u' => $user_id,
+        'a' => $acao,
+        'd' => mb_substr($detalhe, 0, 255),
+        'ip' => substr($_SERVER['REMOTE_ADDR'] ?? '', 0, 45),
+    ]);
+}

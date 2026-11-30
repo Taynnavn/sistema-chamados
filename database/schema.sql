@@ -5,6 +5,7 @@ SET NAMES utf8mb4;
 CREATE DATABASE IF NOT EXISTS chamados DEFAULT CHARACTER SET utf8mb4;
 USE chamados;
 
+DROP TABLE IF EXISTS auditoria;
 DROP TABLE IF EXISTS login_tentativas;
 DROP TABLE IF EXISTS tickets;
 DROP TABLE IF EXISTS users;
@@ -43,4 +44,17 @@ CREATE TABLE login_tentativas (
   email     VARCHAR(254) NOT NULL,
   criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_tentativas_email (email, criado_em)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- Registro de auditoria: quem fez o quê e quando. Nunca guarda senha.
+-- user_id não tem chave estrangeira de propósito: o registro continua mesmo se o usuário sumir,
+-- e também registra ações de quem não está logado (ex.: tentativa de login).
+CREATE TABLE auditoria (
+  id        INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id   INT UNSIGNED NULL,
+  acao      VARCHAR(40)  NOT NULL,
+  detalhe   VARCHAR(255) NOT NULL DEFAULT '',
+  ip        VARCHAR(45)  NOT NULL DEFAULT '',
+  criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_auditoria_data (criado_em)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;

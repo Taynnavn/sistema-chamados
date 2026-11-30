@@ -34,7 +34,7 @@ Quem se cadastra em `cadastro.php` sempre vira funcionário.
   php -S 127.0.0.1:8081 -t public      (em um terminal)
   bash database/testar.sh              (em outro)
   ```
-  O script **recria o banco** `chamados` e roda 113 verificações. Não use em banco com dados que importam.
+  O script **recria o banco** `chamados` e roda 167 verificações. Não use em banco com dados que importam.
 
 ## Estrutura
 
@@ -51,6 +51,6 @@ Senhas com `password_hash`; sessão validada no servidor; perfil verificado em `
 
 ## Limites conhecidos
 
-Sem HTTPS no XAMPP local (em produção, é obrigatório e o cookie passa a ser `Secure` automaticamente); sem registro de auditoria; sem recuperação de senha. Veja [SEGURANCA.md](SEGURANCA.md).
+Sem HTTPS no XAMPP local (em produção, é obrigatório e o cookie passa a ser `Secure` automaticamente); sem recuperação de senha. Veja [SEGURANCA.md](SEGURANCA.md).
 
 Os dados do projeto são todos fictícios. `src/config.php` não vai para o Git.

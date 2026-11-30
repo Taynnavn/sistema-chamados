@@ -23,6 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($del->rowCount() === 0) {
         pagina_erro(403, 'Este chamado não pode mais ser excluído.');
     }
+    registrar_auditoria('chamado_excluido', 'chamado #' . $id);
     avisar('Chamado excluído.');
     redirecionar('index.php');
 }

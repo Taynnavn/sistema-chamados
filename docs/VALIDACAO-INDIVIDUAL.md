@@ -45,4 +45,4 @@ O teste automático (database/testar.sh) mostrou que um token CSRF vazio era ace
 A IA fez a conferência do token CSRF comparando direto com o token da sessão. O teste automático mostrou que um token vazio passava, então a decisão foi revisada e corrigida para rejeitar token vazio. Fora isso, foi tudo revisado e não modifiquei a entrega original além de nomes e poucos detalhes.
 
 15. Como demonstraria que o controle de acesso funciona?
-Entraria como Carlos, tentaria abrir pela URL um chamado da Mariana (deve dar 404) e uma página de admin (deve dar 403). Depois mostraria a saída do bash database/testar.sh (105 verificações) e o checklist preenchido de TESTES.md, ligando cada item ao comportamento observado.
+Entraria como Carlos, tentaria abrir pela URL um chamado da Mariana (deve dar 404) e uma página de admin (deve dar 403). Depois mostraria a saída do bash database/testar.sh (167 verificações) e o checklist preenchido de TESTES.md, ligando cada item ao comportamento observado.

@@ -34,6 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // RS10: o perfil é SEMPRE 'funcionario' aqui. Qualquer campo "perfil" enviado é ignorado.
             $cmd = $pdo->prepare("INSERT INTO users (nome, email, password_hash, perfil) VALUES (:n, :e, :h, 'funcionario')");
             $cmd->execute(['n' => $v['nome'], 'e' => $v['email'], 'h' => password_hash($senha, PASSWORD_DEFAULT)]);
+            registrar_auditoria('cadastro', 'e-mail: ' . $v['email'], (int) $pdo->lastInsertId());
             avisar('Conta criada. Entre com seu e-mail e senha.');
             redirecionar('login.php');
         } catch (PDOException $ex) {

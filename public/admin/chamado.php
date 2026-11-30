@@ -38,6 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($upd->rowCount() === 0) {
             pagina_erro(409, 'O chamado mudou enquanto você editava. Abra de novo.');
         }
+        registrar_auditoria('status_alterado', 'chamado #' . $id . ': ' . $c['status'] . ' -> ' . $novo);
         avisar('Chamado atualizado.');
         redirecionar('admin/chamado.php?id=' . $id);
     }

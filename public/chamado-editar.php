@@ -33,6 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($upd->rowCount() === 0) {
             pagina_erro(403, 'Este chamado não pode mais ser editado.');
         }
+        registrar_auditoria('chamado_editado', 'chamado #' . $id);
         avisar('Chamado atualizado.');
         redirecionar('chamado-ver.php?id=' . $id);
     }

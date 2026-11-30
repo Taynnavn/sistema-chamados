@@ -38,7 +38,7 @@ A auditoria foi feita em duas rodadas: os 12 testes do checklist (rodada 1) e um
 | A2 | Baixa a média | `public/login.php`, `src/auth.php` | Login com e-mail maior que 254 caracteres causava **erro 500**: o registro da tentativa estourava a coluna. Além disso, a tabela `login_tentativas` podia crescer sem limite. | Revisão de entradas fora do padrão (e-mail de 300 caracteres). | Entrada absurda é recusada antes de tocar no banco; registros com mais de 1 dia são apagados a cada nova tentativa. | Sim |
 | A3 | Baixa | `src/util.php` e páginas de formulário | Campos enviados como lista (`titulo[]=x`) viravam o texto "Array" com aviso do PHP. A validação barrava, mas o código estava frágil. | Revisão de entradas fora do padrão. | Função `campo()` devolve vazio quando o valor não é texto; usada no login, cadastro, chamado e admin. | Sim |
 
-Para A2 e A3, o teste foi escrito primeiro e **falhou** no código antigo (3 falhas em 113), e passou depois da correção (113 ok). Foram descobertos por mim durante a revisão; não são falhas apontadas por ferramenta externa.
+Para A2 e A3, o teste foi escrito primeiro e **falhou** no código antigo (3 falhas na época), e passou depois da correção (zero falhas). Foram descobertos por mim durante a revisão; não são falhas apontadas por ferramenta externa.
 
 ## 4. O que NÃO está protegido (limitações conhecidas)
 
@@ -50,7 +50,7 @@ Para A2 e A3, o teste foi escrito primeiro e **falhou** no código antigo (3 fal
 | Sem limite de requisições por IP | Força bruta distribuída ou spam de chamados | Limitação por IP no servidor |
 | Token CSRF é o mesmo durante a sessão | Se o token vazasse, valeria até o fim da sessão | Rotacionar o token em operações sensíveis |
 | Senha exige só 8 caracteres | Senhas fracas são aceitas | Lista de senhas comuns e checagem de força |
-| Sem registro de auditoria | Não há histórico de quem fez o quê | Tabela de log de ações |
+| Log de auditoria só no banco | Quem tem acesso ao banco pode apagar ou alterar o histórico; não há alerta automático | Enviar o log para fora do banco e criar alertas (ex.: muitas falhas de login) |
 | Cabeçalho `X-Powered-By` do PHP | Revela a tecnologia | `expose_php = Off` no `php.ini` |
 | Usuário do banco no XAMPP é `root` sem senha | Qualquer processo local acessa o banco | Usuário próprio com permissões só neste banco |
 | Teste manual, não revisão por outra pessoa | Falhas que eu não imaginei | Revisão externa e testes com ferramentas dedicadas |
