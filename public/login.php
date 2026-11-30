@@ -10,10 +10,13 @@ $email = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exigir_post_com_csrf();
-    $email = strtolower(trim((string) ($_POST['email'] ?? '')));
-    $senha = (string) ($_POST['senha'] ?? '');
+    $email = strtolower(trim(campo($_POST['email'] ?? null)));
+    $senha = campo($_POST['senha'] ?? null);
 
-    if (tentativas_recentes($email) >= MAX_TENTATIVAS) {
+    if (strlen($email) > 254 || strlen($senha) > 200) {
+        // Entrada absurda: recusa antes de tocar no banco (não grava tentativa).
+        $erro = 'E-mail ou senha incorretos.';
+    } elseif (tentativas_recentes($email) >= MAX_TENTATIVAS) {
         // Bloqueio temporário (desafio adicional).
         $erro = 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
     } else {

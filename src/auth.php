@@ -80,6 +80,8 @@ function tentativas_recentes($email)
 function registrar_tentativa($email)
 {
     global $pdo;
+    // Apaga registros com mais de 1 dia, para a tabela não crescer sem limite.
+    $pdo->exec('DELETE FROM login_tentativas WHERE criado_em < (NOW() - INTERVAL 1 DAY)');
     $pdo->prepare('INSERT INTO login_tentativas (email) VALUES (:e)')->execute(['e' => $email]);
 }
 

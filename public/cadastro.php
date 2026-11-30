@@ -10,10 +10,10 @@ $v = ['nome' => '', 'email' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exigir_post_com_csrf();
-    $v['nome']  = trim((string) ($_POST['nome'] ?? ''));
-    $v['email'] = strtolower(trim((string) ($_POST['email'] ?? '')));
-    $senha      = (string) ($_POST['senha'] ?? '');
-    $confirmar  = (string) ($_POST['confirmar'] ?? '');
+    $v['nome']  = trim(campo($_POST['nome'] ?? null));
+    $v['email'] = strtolower(trim(campo($_POST['email'] ?? null)));
+    $senha      = campo($_POST['senha'] ?? null);
+    $confirmar  = campo($_POST['confirmar'] ?? null);
 
     if (mb_strlen($v['nome']) < 2 || mb_strlen($v['nome']) > 100) {
         $erros['nome'] = 'Informe o nome com 2 a 100 caracteres.';

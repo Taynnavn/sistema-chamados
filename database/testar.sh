@@ -211,6 +211,27 @@ R=$(curl -s -b $JA -c $JA --data-urlencode "csrf=$t" --data-urlencode "email=mar
 tem "6ª tentativa é bloqueada mesmo com a senha certa" "$R" "Muitas tentativas"
 mysql -uroot -e "USE chamados; DELETE FROM login_tentativas;"
 
+echo "== Auditoria: achados F1 e F2 (entradas fora do padrão)"
+mysql -uroot -e "USE chamados; DELETE FROM login_tentativas;"
+LONGO=$(printf 'a%.0s' $(seq 300))
+t=$(token $JA $B/login.php)
+igual "F1: login com e-mail de 300 caracteres não dá erro 500" "$(curl -s -o /dev/null -w '%{http_code}' -b $JA -c $JA --data-urlencode "csrf=$t" --data-urlencode "email=$LONGO@x.test" --data-urlencode "senha=x" $B/login.php)" 200
+igual "F1: e-mail gigante não é gravado em login_tentativas" "$(sql "SELECT COUNT(*) FROM login_tentativas")" 0
+t=$(token $JA $B/login.php)
+igual "F2: login com email[] (lista) responde 200" "$(curl -s -o /dev/null -w '%{http_code}' -b $JA -c $JA -d "csrf=$t&email[]=a&senha[]=x" $B/login.php)" 200
+igual "F2: lista não vira o texto 'Array' em login_tentativas" "$(sql "SELECT COUNT(*) FROM login_tentativas WHERE email='Array'")" 0
+t=$(token $JC "$B/chamado-novo.php")
+R=$(curl -s -b $JC -c $JC -d "csrf=$t&titulo[]=abc&descricao[]=descricao longa aqui&categoria[]=rede&prioridade[]=baixa" $B/chamado-novo.php)
+tem "F2: chamado com campos em lista é recusado com mensagem" "$R" "título de 3 a 150"
+igual "F2: nenhum chamado com título 'Array'" "$(sql "SELECT COUNT(*) FROM tickets WHERE titulo='Array'")" 0
+t=$(token $JA $B/cadastro.php)
+curl -s -o /dev/null -b $JA -c $JA -d "csrf=$t&nome[]=Fulano&email[]=f@x.test&senha[]=Senha12345&confirmar[]=Senha12345" $B/cadastro.php
+igual "F2: cadastro com campos em lista não cria usuário" "$(sql "SELECT COUNT(*) FROM users WHERE nome='Array' OR email='array'")" 0
+T=$(token $JR "$B/admin/chamado.php?id=$T_C_PEND")
+R=$(curl -s -b $JR -c $JR -d "csrf=$T&status[]=em_atendimento&resposta[]=x" "$B/admin/chamado.php?id=$T_C_PEND")
+tem "F2: admin com status em lista é recusado" "$R" "não permitida"
+mysql -uroot -e "USE chamados; DELETE FROM login_tentativas;"
+
 echo; echo "Resultado: $OK ok, $FALHA falha(s)"
 rm -rf $d
 [ $FALHA -eq 0 ]

@@ -77,6 +77,13 @@ function pagina_erro($codigo, $mensagem)
     exit;
 }
 
+// Lê um campo de formulário como texto. Se vier outra coisa (por exemplo uma lista,
+// quando alguém envia campo[]=x), devolve vazio em vez de virar o texto "Array".
+function campo($valor)
+{
+    return is_string($valor) ? $valor : '';
+}
+
 // Lê um ID da URL ou do formulário. Só aceita inteiro positivo; senão devolve null.
 function ler_id($valor)
 {
@@ -95,10 +102,10 @@ const STATUS      = ['pendente' => 'Pendente', 'em_atendimento' => 'Em atendimen
 function validar_chamado($post)
 {
     $v = [
-        'titulo'     => trim((string) ($post['titulo'] ?? '')),
-        'descricao'  => trim((string) ($post['descricao'] ?? '')),
-        'categoria'  => (string) ($post['categoria'] ?? ''),
-        'prioridade' => (string) ($post['prioridade'] ?? ''),
+        'titulo'     => trim(campo($post['titulo'] ?? null)),
+        'descricao'  => trim(campo($post['descricao'] ?? null)),
+        'categoria'  => campo($post['categoria'] ?? null),
+        'prioridade' => campo($post['prioridade'] ?? null),
     ];
     $erros = [];
     if (mb_strlen($v['titulo']) < 3 || mb_strlen($v['titulo']) > 150) {

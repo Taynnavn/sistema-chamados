@@ -26,8 +26,8 @@ $erro = '';
 $resposta = (string) ($c['resposta'] ?? '');
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exigir_post_com_csrf();
-    $novo = (string) ($_POST['status'] ?? '');
-    $resposta = trim((string) ($_POST['resposta'] ?? ''));
+    $novo = campo($_POST['status'] ?? null);
+    $resposta = trim(campo($_POST['resposta'] ?? null));
     if (!in_array($novo, $permitidos, true)) {
         $erro = 'Mudança de status não permitida. O fluxo é pendente, em atendimento, resolvido.';
     } elseif (mb_strlen($resposta) > 5000) {

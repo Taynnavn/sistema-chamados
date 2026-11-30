@@ -28,15 +28,17 @@ Medidas implementadas, onde estão no código e por quê. Os resultados dos test
 - **Arquivos internos:** `.htaccess` em `src/`, `templates/` e `database/` bloqueia acesso direto pelo navegador; `inicializar.php` só roda pelo terminal.
 - **Segredos:** `src/config.php` está no `.gitignore`; só existe `config.exemplo.php` no repositório.
 
-## 3. Vulnerabilidade encontrada e corrigida durante os testes
+## 3. Achados da auditoria (encontrados, corrigidos e retestados)
 
-| Item | Descrição |
-|---|---|
-| Problema | A função que confere o token CSRF comparava o token enviado com o da sessão. Se a sessão ainda não tinha token (por exemplo, logo depois do login e antes de qualquer página com formulário), os dois eram vazios e a comparação dava "igual". Uma requisição POST sem token passava. |
-| Como apareceu | O teste "logout sem token deve dar 403" recebeu 303 e a sessão foi encerrada. |
-| Gravidade | Média: dava para forçar logout e, em teoria, outros POSTs de uma vítima sem token já criado. |
-| Correção | `exigir_post_com_csrf()` rejeita token vazio no formulário ou na sessão (`src/util.php`). |
-| Verificação | O teste passou depois da correção, e os outros 104 continuaram passando. |
+A auditoria foi feita em duas rodadas: os 12 testes do checklist (rodada 1) e uma revisão do código procurando entradas fora do padrão (rodada 2). Cada achado foi reproduzido **antes** da correção e retestado depois.
+
+| ID | Gravidade | Arquivo | Descrição | Como foi encontrado | Correção | Retestado |
+|---|---|---|---|---|---|---|
+| A1 | Média | `src/util.php` | O token CSRF vazio era aceito quando a sessão ainda não tinha token (os dois lados vazios davam "igual"). Um POST sem token passava, por exemplo o logout forjado. | Teste 10: "logout sem token deve dar 403" recebeu 303. | `exigir_post_com_csrf()` rejeita token vazio no formulário ou na sessão. | Sim |
+| A2 | Baixa a média | `public/login.php`, `src/auth.php` | Login com e-mail maior que 254 caracteres causava **erro 500**: o registro da tentativa estourava a coluna. Além disso, a tabela `login_tentativas` podia crescer sem limite. | Revisão de entradas fora do padrão (e-mail de 300 caracteres). | Entrada absurda é recusada antes de tocar no banco; registros com mais de 1 dia são apagados a cada nova tentativa. | Sim |
+| A3 | Baixa | `src/util.php` e páginas de formulário | Campos enviados como lista (`titulo[]=x`) viravam o texto "Array" com aviso do PHP. A validação barrava, mas o código estava frágil. | Revisão de entradas fora do padrão. | Função `campo()` devolve vazio quando o valor não é texto; usada no login, cadastro, chamado e admin. | Sim |
+
+Para A2 e A3, o teste foi escrito primeiro e **falhou** no código antigo (3 falhas em 113), e passou depois da correção (113 ok). Foram descobertos por mim durante a revisão; não são falhas apontadas por ferramenta externa.
 
 ## 4. O que NÃO está protegido (limitações conhecidas)
 

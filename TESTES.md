@@ -4,7 +4,7 @@ Resultado dos testes de segurança e funcionais. Contas usadas: Carlos e Mariana
 
 **Ambiente dos testes automáticos:** PHP 8.3 (servidor embutido) e MariaDB 10.11 em Linux. **Ainda não foram repetidos no XAMPP do aluno**: refaça pelo menos o passo a passo manual abaixo no seu computador e anote o resultado na coluna "Seu resultado".
 
-Script: `database/testar.sh` (105 verificações, recria o banco). Resultado: **105 ok, 0 falha(s)** na última execução, depois da correção descrita em SEGURANCA.md, seção 3.
+Script: `database/testar.sh` (113 verificações, recria o banco). Resultado: **113 ok, 0 falha(s)** na última execução, depois da correção descrita em SEGURANCA.md, seção 3.
 
 ## 1. Checklist de auditoria (12 testes)
 
@@ -25,7 +25,7 @@ Script: `database/testar.sh` (105 verificações, recria o banco). Resultado: **
 
 **Total: 12 aprovados / 0 reprovados / 0 não testados (12 testes).**
 
-Primeira execução: o teste 10 falhou (logout sem token passou). Causa e correção em SEGURANCA.md, seção 3. Depois da correção, todos passaram.
+Primeira execução: o teste 10 falhou (logout sem token passou). Causa e correção em SEGURANCA.md, seção 3 (achado A1). Depois da correção, todos passaram.
 
 ## 2. Testes funcionais e extras
 
@@ -37,6 +37,7 @@ Primeira execução: o teste 10 falhou (logout sem token passou). Causa e corre�
 | Funcionário: criar, validar campos, editar e excluir chamado pendente | Aprovado |
 | Admin: pendente para em atendimento com resposta; pular ou voltar status rejeitado; status inventado rejeitado; excluir qualquer chamado | Aprovado |
 | Funcionário vê a resposta do administrador | Aprovado |
+| Entradas fora do padrão (achados A2 e A3): e-mail de 300 caracteres, campos em lista (`campo[]`) no login, cadastro, chamado e admin | Aprovado (falhou antes da correção, passou depois) |
 | Bloqueio: 5 senhas erradas e a 6ª tentativa é bloqueada mesmo com a senha certa | Aprovado |
 | Expiração por inatividade (envelhecendo manualmente o arquivo de sessão): redireciona ao login | Aprovado (manual, não está no script) |
 | Aparência a 360 px e no navegador real | **Não testado** |
