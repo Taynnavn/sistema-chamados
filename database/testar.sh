@@ -1,0 +1,216 @@
+#!/bin/bash
+# Testes automáticos de segurança (cobrem os 12 testes do checklist + extras).
+# ATENÇÃO: recria o banco de teste. Use só no banco local do projeto.
+# Uso: servidor em http://127.0.0.1:8081 (php -S 127.0.0.1:8081 -t public) e MySQL com usuário root sem senha.
+B=${BASE:-http://127.0.0.1:8081}
+SENHA='Teste@12345'
+OK=0; FALHA=0
+d=$(mktemp -d); JC=$d/carlos; JM=$d/mariana; JR=$d/roberto; JA=$d/anon
+
+passa() { OK=$((OK+1)); echo "ok    $1"; }
+falha() { FALHA=$((FALHA+1)); echo "FALHA $1  ($2)"; }
+igual() { [ "$2" = "$3" ] && passa "$1" || falha "$1" "esperado '$3', obtido '$2'"; }
+tem() { echo "$2" | grep -qF -- "$3" && passa "$1" || falha "$1" "não achei '$3'"; }
+nao_tem() { echo "$2" | grep -qF -- "$3" && falha "$1" "achei '$3'" || passa "$1"; }
+sql() { mysql -uroot --default-character-set=utf8mb4 -N -e "USE chamados; $1"; }
+code() { local j=$1; shift; curl -s -o /dev/null -w '%{http_code}' -b $j -c $j "$@"; }
+corpo() { local j=$1; shift; curl -s -b $j -c $j "$@"; }
+token() { corpo $1 "$2" | grep -o 'name="csrf" value="[^"]*"' | head -1 | sed 's/.*value="//;s/"//'; }
+entrar() { local j=$1 email=$2 senha=${3:-$SENHA}; local t=$(token $j $B/login.php); curl -s -o /dev/null -w '%{http_code}' -b $j -c $j --data-urlencode "csrf=$t" --data-urlencode "email=$email" --data-urlencode "senha=$senha" $B/login.php; }
+sessao() { grep PHPSESSID $1 | awk '{print $7}'; }
+
+# Recria o banco com dados de exemplo
+mysql -uroot < "$(dirname "$0")/schema.sql" && INIT_SENHA=$SENHA php "$(dirname "$0")/inicializar.php" >/dev/null
+CARLOS=$(sql "SELECT id FROM users WHERE nome='Carlos'"); MARI=$(sql "SELECT id FROM users WHERE nome='Mariana'")
+T_C_PEND=$(sql "SELECT id FROM tickets WHERE user_id=$CARLOS AND status='pendente'")
+T_C_ATEND=$(sql "SELECT id FROM tickets WHERE user_id=$CARLOS AND status='em_atendimento'")
+T_M_PEND=$(sql "SELECT id FROM tickets WHERE user_id=$MARI AND status='pendente'")
+T_M_ATEND=$(sql "SELECT id FROM tickets WHERE user_id=$MARI AND status='em_atendimento'")
+
+echo "== 1. Acesso sem autenticação"
+for p in index.php chamado-novo.php "chamado-ver.php?id=$T_C_PEND" "chamado-editar.php?id=$T_C_PEND" "admin/chamado.php?id=$T_C_PEND" "admin/excluir.php?id=$T_C_PEND"; do
+  R=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -b $JA -c $JA "$B/$p")
+  tem "anônimo em /$p é mandado ao login" "$R" "login.php"
+done
+
+echo "== 2. Credenciais inválidas"
+igual "senha errada não cria sessão (volta 200 no login)" "$(entrar $JA carlos@empresa.test senhaerrada)" 200
+tem "mensagem genérica" "$(corpo $JA $B/index.php -o /dev/null; t=$(token $JA $B/login.php); curl -s -b $JA -c $JA --data-urlencode "csrf=$t" --data-urlencode "email=carlos@empresa.test" --data-urlencode "senha=errada" $B/login.php)" "E-mail ou senha incorretos."
+R=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -b $JA -c $JA $B/index.php)
+tem "continua sem acesso ao painel" "$R" "login.php"
+t=$(token $JA $B/login.php)
+tem "e-mail inexistente dá a MESMA mensagem" "$(curl -s -b $JA -c $JA --data-urlencode "csrf=$t" --data-urlencode "email=ninguem@x.test" --data-urlencode "senha=qualquer" $B/login.php)" "E-mail ou senha incorretos."
+
+echo "== 3. Senhas no banco"
+igual "nenhuma senha fora do formato bcrypt" "$(sql "SELECT COUNT(*) FROM users WHERE password_hash NOT LIKE '\$2y\$%'")" 0
+igual "nenhuma senha em texto puro" "$(sql "SELECT COUNT(*) FROM users WHERE password_hash = '$SENHA'")" 0
+
+echo "== Login dos três perfis"
+igual "Carlos entra (303)" "$(entrar $JC carlos@empresa.test)" 303
+igual "Mariana entra (303)" "$(entrar $JM mariana@empresa.test)" 303
+igual "Roberto (admin) entra (303)" "$(entrar $JR roberto@empresa.test)" 303
+R=$(corpo $JC $B/index.php)
+tem "Carlos vê o próprio chamado" "$R" "Impressora indisponível"
+nao_tem "Carlos NÃO vê chamado da Mariana" "$R" "Computador lento"
+R=$(corpo $JR $B/index.php)
+tem "admin vê chamados de todos" "$R" "Computador lento"
+tem "admin vê o autor" "$R" "Mariana"
+
+echo "== Painel: indicadores calculados no banco (RF05)"
+tem "admin: pendentes = $(sql "SELECT COUNT(*) FROM tickets WHERE status='pendente'")" "$(corpo $JR $B/index.php | tr -d '\n ')" "<divclass=\"display-6\">$(sql "SELECT COUNT(*) FROM tickets WHERE status='pendente'")</div>"
+igual "Carlos: total de cartões = chamados dele (3 números somam 3)" "$(corpo $JC $B/index.php | grep -o 'display-6">[0-9]*' | sed 's/.*>//' | paste -sd+ | bc)" 3
+
+echo "== 4. IDOR (Carlos tenta chamados da Mariana)"
+igual "ver chamado alheio dá 404" "$(code $JC "$B/chamado-ver.php?id=$T_M_PEND")" 404
+igual "abrir edição alheia dá 404" "$(code $JC "$B/chamado-editar.php?id=$T_M_PEND")" 404
+T=$(token $JC "$B/chamado-novo.php")
+igual "POST de edição alheia dá 404" "$(code $JC -d "csrf=$T&titulo=HACK&descricao=hackeado hackeado&categoria=rede&prioridade=alta" "$B/chamado-editar.php?id=$T_M_PEND")" 404
+igual "POST de exclusão alheia dá 404" "$(code $JC -d "csrf=$T&id=$T_M_PEND" "$B/chamado-excluir.php")" 404
+igual "chamado da Mariana intacto (título)" "$(sql "SELECT titulo FROM tickets WHERE id=$T_M_PEND")" "Computador lento"
+igual "chamado da Mariana ainda existe" "$(sql "SELECT COUNT(*) FROM tickets WHERE id=$T_M_PEND")" 1
+igual "id não numérico dá 404" "$(code $JC "$B/chamado-ver.php?id=abc")" 404
+igual "id com SQL dá 404" "$(code $JC "$B/chamado-ver.php?id=1%20OR%201=1")" 404
+
+echo "== 5. Escalonamento de privilégios"
+t=$(token $JA $B/cadastro.php)
+curl -s -o /dev/null -b $JA -c $JA --data-urlencode "csrf=$t" -d "nome=Invasor&email=invasor@x.test&senha=Senha12345&confirmar=Senha12345&perfil=admin&role=admin&is_admin=1" $B/cadastro.php
+igual "cadastro com perfil=admin vira funcionário" "$(sql "SELECT perfil FROM users WHERE email='invasor@x.test'")" funcionario
+igual "quantidade de admins continua 1" "$(sql "SELECT COUNT(*) FROM users WHERE perfil='admin'")" 1
+mysql -uroot -e "USE chamados; INSERT INTO users (nome,email,password_hash) VALUES ('x','x@x.test','h');" 2>/dev/null
+igual "padrão do banco para perfil é funcionario" "$(sql "SELECT perfil FROM users WHERE email='x@x.test'")" funcionario
+t=$(token $JA $B/cadastro.php)
+R=$(curl -s -b $JA -c $JA --data-urlencode "csrf=$t" -d "nome=Dup&email=CARLOS@empresa.test&senha=Senha12345&confirmar=Senha12345" $B/cadastro.php)
+tem "e-mail duplicado (mesmo em maiúsculas) é recusado" "$R" "já está cadastrado"
+t=$(token $JA $B/cadastro.php)
+R=$(curl -s -b $JA -c $JA --data-urlencode "csrf=$t" -d "nome=Teste&email=t@x.test&senha=Senha12345&confirmar=outra123456" $B/cadastro.php)
+tem "confirmação de senha diferente é recusada" "$R" "não é igual"
+R=$(curl -s -b $JA -c $JA --data-urlencode "csrf=$t" -d "nome=Teste&email=t2@x.test&senha=curta&confirmar=curta" $B/cadastro.php)
+tem "senha curta é recusada" "$R" "8 a 72"
+
+echo "== 6. Acesso administrativo indevido (Carlos nas rotas de admin)"
+igual "admin/chamado.php dá 403" "$(code $JC "$B/admin/chamado.php?id=$T_M_PEND")" 403
+igual "admin/excluir.php dá 403" "$(code $JC "$B/admin/excluir.php?id=$T_M_PEND")" 403
+T=$(token $JC "$B/chamado-novo.php")
+igual "POST em admin/excluir.php com token válido dá 403" "$(code $JC -d "csrf=$T&id=$T_M_PEND" "$B/admin/excluir.php")" 403
+igual "chamado continua existindo" "$(sql "SELECT COUNT(*) FROM tickets WHERE id=$T_M_PEND")" 1
+igual "admin não abre chamado novo (403)" "$(code $JR "$B/chamado-novo.php")" 403
+
+echo "== 7. Manipulação de status"
+S0=$(sql "SELECT status FROM tickets WHERE id=$T_C_PEND")
+igual "Carlos tenta mudar status em admin/chamado.php (403)" "$(code $JC -d "csrf=$T&status=resolvido&resposta=ok" "$B/admin/chamado.php?id=$T_C_PEND")" 403
+code $JC -d "csrf=$T&titulo=Impressora indisponível&descricao=A impressora do segundo andar não imprime.&categoria=hardware&prioridade=alta&status=resolvido&resposta=eu mesmo respondi&user_id=$MARI" "$B/chamado-editar.php?id=$T_C_PEND" >/dev/null
+igual "status continua pendente (campo ignorado)" "$(sql "SELECT status FROM tickets WHERE id=$T_C_PEND")" "$S0"
+igual "resposta continua vazia" "$(sql "SELECT IFNULL(resposta,'(vazia)') FROM tickets WHERE id=$T_C_PEND")" "(vazia)"
+igual "dono do chamado não mudou" "$(sql "SELECT user_id FROM tickets WHERE id=$T_C_PEND")" "$CARLOS"
+T=$(token $JC "$B/chamado-novo.php")
+code $JC -d "csrf=$T&titulo=Novo chamado forçado&descricao=Tentando criar já resolvido.&categoria=rede&prioridade=baixa&status=resolvido&user_id=$MARI" "$B/chamado-novo.php" >/dev/null
+igual "chamado novo nasce pendente" "$(sql "SELECT status FROM tickets WHERE titulo='Novo chamado forçado'")" pendente
+igual "chamado novo pertence a quem estava logado (Carlos)" "$(sql "SELECT user_id FROM tickets WHERE titulo='Novo chamado forçado'")" "$CARLOS"
+
+echo "== 8. SQL Injection"
+igual "login com ' OR '1'='1 não entra" "$(entrar $JA "' OR '1'='1" "' OR '1'='1")" 200
+R=$(curl -s -o /dev/null -w '%{redirect_url}' -b $JA -c $JA $B/index.php); tem "continua sem sessão" "$R" "login.php"
+T=$(token $JC "$B/chamado-novo.php")
+code $JC --data-urlencode "csrf=$T" --data-urlencode "titulo=Teste'); DROP TABLE tickets;--" --data-urlencode "descricao=Descrição com aspas ' \" e ponto-e-vírgula; -- fim" -d "categoria=outros&prioridade=baixa" "$B/chamado-novo.php" >/dev/null
+igual "título com SQL foi gravado como texto" "$(sql "SELECT COUNT(*) FROM tickets WHERE titulo LIKE 'Teste%DROP TABLE%'")" 1
+igual "tabela tickets continua existindo" "$(sql "SELECT COUNT(*) > 0 FROM tickets")" 1
+R=$(corpo $JC "$B/index.php?status=pendente'%20OR%20'1'='1")
+tem "filtro de status inválido é ignorado (mostra tudo dele)" "$R" "Falha de conexão"
+
+echo "== 9. XSS"
+T=$(token $JC "$B/chamado-novo.php")
+code $JC --data-urlencode "csrf=$T" --data-urlencode "titulo=<script>alert(1)</script>" --data-urlencode "descricao=<img src=x onerror=alert(2)> <b>negrito</b> texto longo" -d "categoria=outros&prioridade=baixa" "$B/chamado-novo.php" >/dev/null
+XID=$(sql "SELECT id FROM tickets WHERE titulo LIKE '<script>%' ORDER BY id DESC LIMIT 1")
+for quem in "Carlos:$JC:chamado-ver.php" "Roberto:$JR:admin/chamado.php"; do
+  nome=${quem%%:*}; resto=${quem#*:}; jar=${resto%%:*}; pg=${resto#*:}
+  R=$(corpo $jar "$B/$pg?id=$XID")
+  nao_tem "$nome: <script> não aparece cru" "$R" "<script>alert(1)"
+  nao_tem "$nome: <img onerror> não aparece cru" "$R" "<img src=x"
+  tem "$nome: aparece escapado" "$R" "&lt;script&gt;"
+done
+nao_tem "painel do admin também escapa" "$(corpo $JR $B/index.php)" "<script>alert(1)"
+H=$(curl -sI $B/login.php)
+tem "cabeçalho CSP bloqueia scripts" "$H" "script-src 'none'"
+tem "cabeçalho X-Content-Type-Options" "$H" "nosniff"
+tem "cookie de sessão é HttpOnly" "$H" "HttpOnly"
+
+echo "== 10. CSRF"
+igual "criar chamado sem token (403)" "$(code $JC -d "titulo=Sem token&descricao=Sem token nenhum aqui.&categoria=rede&prioridade=baixa" $B/chamado-novo.php)" 403
+igual "criar chamado com token errado (403)" "$(code $JC -d "csrf=0000&titulo=Token errado&descricao=Token errado mesmo aqui.&categoria=rede&prioridade=baixa" $B/chamado-novo.php)" 403
+igual "nenhum chamado 'Sem token' gravado" "$(sql "SELECT COUNT(*) FROM tickets WHERE titulo IN ('Sem token','Token errado')")" 0
+igual "excluir sem token (403)" "$(code $JC -d "id=$T_C_PEND" $B/chamado-excluir.php)" 403
+igual "chamado continua existindo" "$(sql "SELECT COUNT(*) FROM tickets WHERE id=$T_C_PEND")" 1
+igual "admin muda status sem token (403)" "$(code $JR -d "status=em_atendimento&resposta=x" "$B/admin/chamado.php?id=$T_C_PEND")" 403
+igual "login sem token (403)" "$(code $JA -d "email=carlos@empresa.test&senha=$SENHA" $B/login.php)" 403
+igual "cadastro sem token (403)" "$(code $JA -d "nome=Sem&email=semtoken@x.test&senha=Senha12345&confirmar=Senha12345" $B/cadastro.php)" 403
+igual "logout sem token (403)" "$(code $JM -d "x=1" $B/logout.php)" 403
+tem "Mariana continua logada após logout forjado" "$(corpo $JM $B/index.php)" "Meus chamados"
+igual "logout por GET não é aceito (405)" "$(code $JM $B/logout.php)" 405
+
+echo "== 11. Restrição de edição (chamado em atendimento)"
+T=$(token $JC "$B/chamado-novo.php")
+igual "abrir edição de chamado em atendimento dá 403" "$(code $JC "$B/chamado-editar.php?id=$T_C_ATEND")" 403
+igual "POST de edição em atendimento dá 403" "$(code $JC -d "csrf=$T&titulo=Alterado&descricao=Tentando alterar chamado.&categoria=rede&prioridade=baixa" "$B/chamado-editar.php?id=$T_C_ATEND")" 403
+igual "título não mudou" "$(sql "SELECT titulo FROM tickets WHERE id=$T_C_ATEND")" "Falha de conexão"
+igual "abrir exclusão em atendimento dá 403" "$(code $JC "$B/chamado-excluir.php?id=$T_C_ATEND")" 403
+igual "POST de exclusão em atendimento dá 403" "$(code $JC -d "csrf=$T&id=$T_C_ATEND" "$B/chamado-excluir.php")" 403
+igual "chamado em atendimento continua existindo" "$(sql "SELECT COUNT(*) FROM tickets WHERE id=$T_C_ATEND")" 1
+tem "tela do chamado em atendimento não mostra Editar/Excluir" "$(corpo $JC "$B/chamado-ver.php?id=$T_C_ATEND")" "só consulta"
+
+echo "== Fluxo normal do funcionário (CRUD)"
+T=$(token $JC "$B/chamado-novo.php")
+igual "cria chamado válido (303)" "$(code $JC --data-urlencode "csrf=$T" --data-urlencode "titulo=Monitor piscando" --data-urlencode "descricao=O monitor pisca a cada minuto sem parar." -d "categoria=hardware&prioridade=media" "$B/chamado-novo.php")" 303
+MID=$(sql "SELECT id FROM tickets WHERE titulo='Monitor piscando'")
+R=$(curl -s -b $JC -c $JC --data-urlencode "csrf=$T" -d "titulo=&descricao=curta&categoria=x&prioridade=y" "$B/chamado-novo.php")
+tem "validação: título vazio" "$R" "título de 3 a 150"
+tem "validação: descrição curta" "$R" "10 a 5000"
+tem "validação: categoria inválida" "$R" "categoria válida"
+tem "validação: prioridade inválida" "$R" "prioridade válida"
+igual "edita o próprio chamado pendente (303)" "$(code $JC --data-urlencode "csrf=$T" --data-urlencode "titulo=Monitor piscando muito" --data-urlencode "descricao=O monitor pisca a cada minuto sem parar." -d "categoria=hardware&prioridade=alta" "$B/chamado-editar.php?id=$MID")" 303
+igual "título atualizado no banco" "$(sql "SELECT titulo FROM tickets WHERE id=$MID")" "Monitor piscando muito"
+igual "exclui o próprio chamado pendente (303)" "$(code $JC -d "csrf=$T&id=$MID" "$B/chamado-excluir.php")" 303
+igual "chamado removido" "$(sql "SELECT COUNT(*) FROM tickets WHERE id=$MID")" 0
+
+echo "== Fluxo do administrador"
+T=$(token $JR "$B/index.php"); T=${T:-$(token $JR "$B/admin/chamado.php?id=$T_C_PEND")}
+T=$(token $JR "$B/admin/chamado.php?id=$T_C_PEND")
+igual "admin pula pendente -> resolvido (rejeitado, 200 com erro)" "$(code $JR -d "csrf=$T&status=resolvido&resposta=x" "$B/admin/chamado.php?id=$T_C_PEND")" 200
+igual "status continua pendente" "$(sql "SELECT status FROM tickets WHERE id=$T_C_PEND")" pendente
+igual "status inventado é rejeitado" "$(corpo $JR -d "csrf=$T&status=hackeado&resposta=x" "$B/admin/chamado.php?id=$T_C_PEND" | grep -c 'não permitida')" 1
+igual "pendente -> em atendimento com resposta (303)" "$(code $JR --data-urlencode "csrf=$T" -d "status=em_atendimento" --data-urlencode "resposta=Vamos verificar hoje." "$B/admin/chamado.php?id=$T_C_PEND")" 303
+igual "status gravado" "$(sql "SELECT status FROM tickets WHERE id=$T_C_PEND")" em_atendimento
+igual "resposta gravada" "$(sql "SELECT resposta FROM tickets WHERE id=$T_C_PEND")" "Vamos verificar hoje."
+tem "Carlos vê a resposta do admin" "$(corpo $JC "$B/chamado-ver.php?id=$T_C_PEND")" "Vamos verificar hoje."
+T=$(token $JR "$B/admin/chamado.php?id=$T_C_PEND")
+igual "em atendimento -> pendente (voltar) é rejeitado" "$(corpo $JR -d "csrf=$T&status=pendente&resposta=x" "$B/admin/chamado.php?id=$T_C_PEND" | grep -c 'não permitida')" 1
+igual "admin exclui qualquer chamado (303)" "$(code $JR -d "csrf=$T&id=$T_M_PEND" "$B/admin/excluir.php")" 303
+igual "chamado da Mariana excluído" "$(sql "SELECT COUNT(*) FROM tickets WHERE id=$T_M_PEND")" 0
+
+echo "== 12. Encerramento da sessão"
+SID_ANTES=$(sessao $JC)
+T=$(token $JC "$B/index.php")
+igual "logout com token (303)" "$(code $JC -d "csrf=$T" $B/logout.php)" 303
+R=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -b $JC -c $JC $B/index.php)
+tem "após logout, página privada pede login" "$R" "login.php"
+R=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H "Cookie: PHPSESSID=$SID_ANTES" $B/index.php)
+tem "reutilizar o ID de sessão antigo não funciona" "$R" "login.php"
+igual "Carlos entra de novo" "$(entrar $JC carlos@empresa.test)" 303
+SID_DEPOIS=$(sessao $JC)
+[ "$SID_ANTES" != "$SID_DEPOIS" ] && passa "ID de sessão muda no login (RS08)" || falha "ID de sessão muda no login" "iguais"
+# fixação de sessão: ID escolhido pelo atacante não é aceito
+FIX=abcdef0123456789abcdef0123456789
+t=$(curl -s -H "Cookie: PHPSESSID=$FIX" $B/login.php | grep -o 'name="csrf" value="[^"]*"' | sed 's/.*value="//;s/"//')
+H=$(curl -s -D - -o /dev/null -H "Cookie: PHPSESSID=$FIX" --data-urlencode "csrf=$t" --data-urlencode "email=mariana@empresa.test" --data-urlencode "senha=$SENHA" $B/login.php)
+nao_tem "ID de sessão imposto pelo atacante não é mantido" "$H" "PHPSESSID=$FIX"
+
+echo "== Extra: bloqueio por tentativas (desafio adicional)"
+mysql -uroot -e "USE chamados; DELETE FROM login_tentativas;"
+for i in 1 2 3 4 5; do entrar $JA mariana@empresa.test errada$i >/dev/null; done
+t=$(token $JA $B/login.php)
+R=$(curl -s -b $JA -c $JA --data-urlencode "csrf=$t" --data-urlencode "email=mariana@empresa.test" --data-urlencode "senha=$SENHA" $B/login.php)
+tem "6ª tentativa é bloqueada mesmo com a senha certa" "$R" "Muitas tentativas"
+mysql -uroot -e "USE chamados; DELETE FROM login_tentativas;"
+
+echo; echo "Resultado: $OK ok, $FALHA falha(s)"
+rm -rf $d
+[ $FALHA -eq 0 ]
