@@ -1,0 +1,60 @@
+# TESTES
+
+Resultado dos testes de segurança e funcionais. Contas usadas: Carlos e Mariana (funcionários, com chamados distintos) e Roberto (administrador), conforme a seção 8 da atividade.
+
+**Ambiente dos testes automáticos:** PHP 8.3 (servidor embutido) e MariaDB 10.11 em Linux. **Ainda não foram repetidos no XAMPP do aluno**: refaça pelo menos o passo a passo manual abaixo no seu computador e anote o resultado na coluna "Seu resultado".
+
+Script: `database/testar.sh` (105 verificações, recria o banco). Resultado: **105 ok, 0 falha(s)** na última execução, depois da correção descrita em SEGURANCA.md, seção 3.
+
+## 1. Checklist de auditoria (12 testes)
+
+| # | Teste | Como foi feito (automático) | Esperado | Resultado | Seu resultado (manual) |
+|---|---|---|---|---|---|
+| 1 | Acesso sem autenticação | GET de `index.php`, `chamado-novo.php`, `chamado-ver.php`, `chamado-editar.php`, `admin/chamado.php`, `admin/excluir.php` sem cookie | Redireciona ao login | Aprovado | |
+| 2 | Credenciais inválidas | Login com senha errada e com e-mail inexistente | Falha, mesma mensagem genérica, sem sessão | Aprovado | |
+| 3 | Armazenamento de senhas | `SELECT` em `users.password_hash` | Todas começam com `$2y$`, nenhuma em texto puro | Aprovado | |
+| 4 | IDOR | Carlos usa o ID de um chamado da Mariana em ver, editar (POST) e excluir (POST); também ID `abc` e `1 OR 1=1` | 404 e nada alterado no banco | Aprovado | |
+| 5 | Escalonamento de privilégios | Cadastro com `perfil=admin`, `role=admin`, `is_admin=1`; insert sem perfil direto no banco | Usuário criado como funcionário; ainda 1 admin | Aprovado | |
+| 6 | Acesso administrativo indevido | Carlos abre `admin/chamado.php` e `admin/excluir.php` e faz POST com token válido | 403 e chamado intacto | Aprovado | |
+| 7 | Manipulação de status | Carlos manda `status=resolvido`, `resposta` e `user_id` extras ao editar e ao criar; tenta a rota do admin | Campos ignorados; nasce pendente; dono = Carlos; rota do admin dá 403 | Aprovado | |
+| 8 | SQL Injection | Login com `' OR '1'='1`; título com `'); DROP TABLE tickets;--`; filtro `status=pendente' OR '1'='1` | Entra como dado, tabelas intactas, filtro inválido ignorado | Aprovado | |
+| 9 | XSS | Título `<script>alert(1)</script>` e descrição `<img src=x onerror=alert(2)>`, vistos por Carlos, Roberto e no painel | Aparece como texto (`&lt;script&gt;`); CSP bloqueia scripts | Aprovado | |
+| 10 | CSRF | POST sem token e com token errado em criar, excluir, admin, login, cadastro e logout; logout por GET | 403 (405 no GET) e nada gravado | Aprovado (após correção) | |
+| 11 | Restrição de edição | Carlos tenta editar e excluir (GET e POST) chamado em atendimento | 403 e chamado intacto | Aprovado | |
+| 12 | Encerramento da sessão | Logout com token; abrir `index.php`; reutilizar o ID de sessão antigo; checar troca de ID no login e ID imposto | Pede login de novo; ID antigo inútil; ID muda; ID imposto não é mantido | Aprovado | |
+
+**Total: 12 aprovados / 0 reprovados / 0 não testados (12 testes).**
+
+Primeira execução: o teste 10 falhou (logout sem token passou). Causa e correção em SEGURANCA.md, seção 3. Depois da correção, todos passaram.
+
+## 2. Testes funcionais e extras
+
+| Teste | Resultado |
+|---|---|
+| Login dos três perfis; Carlos não vê chamado da Mariana; admin vê todos e o autor | Aprovado |
+| Indicadores do painel batem com a contagem do banco (admin) e somam os chamados do próprio usuário (funcionário) | Aprovado |
+| Cadastro: e-mail duplicado (inclusive em maiúsculas), confirmação diferente, senha curta | Aprovado |
+| Funcionário: criar, validar campos, editar e excluir chamado pendente | Aprovado |
+| Admin: pendente para em atendimento com resposta; pular ou voltar status rejeitado; status inventado rejeitado; excluir qualquer chamado | Aprovado |
+| Funcionário vê a resposta do administrador | Aprovado |
+| Bloqueio: 5 senhas erradas e a 6ª tentativa é bloqueada mesmo com a senha certa | Aprovado |
+| Expiração por inatividade (envelhecendo manualmente o arquivo de sessão): redireciona ao login | Aprovado (manual, não está no script) |
+| Aparência a 360 px e no navegador real | **Não testado** |
+| XSS executando de fato no navegador | **Não testado** em navegador; verificado só pelo HTML devolvido e pelos cabeçalhos |
+
+## 3. Passo a passo manual (para você repetir no navegador)
+
+1. **Sem login:** abra `http://localhost/chamados/public/index.php`. Deve ir para o login.
+2. **Senha errada:** tente entrar como Carlos com senha errada. Deve aparecer "E-mail ou senha incorretos."
+3. **Senhas no banco:** no phpMyAdmin, tabela `users`, coluna `password_hash`: tudo deve começar com `$2y$`.
+4. **IDOR:** entre como Mariana, anote o ID de um chamado (aparece na URL). Saia, entre como Carlos e abra `chamado-ver.php?id=` com esse ID. Deve dar "Não encontrado".
+5. **Privilégios:** em `cadastro.php`, abra as ferramentas do navegador (F12), adicione um campo `perfil` com valor `admin` ao formulário e envie. No phpMyAdmin, o usuário novo deve ser `funcionario`.
+6. **Rota de admin:** logado como Carlos, abra `admin/chamado.php?id=1`. Deve dar "Acesso negado".
+7. **Status:** como Carlos, edite um chamado pendente e, pelo F12, acrescente um campo `status` com `resolvido`. O status deve continuar pendente.
+8. **SQL:** crie um chamado com título `Teste'); DROP TABLE tickets;--`. Deve aparecer como texto e a tabela continua existindo.
+9. **XSS:** crie um chamado com descrição `<script>alert(1)</script>`. Deve aparecer como texto, sem janela de alerta.
+10. **CSRF:** abra um formulário, apague o campo oculto `csrf` pelo F12 e envie. Deve dar "Requisição inválida".
+11. **Em atendimento:** entre como Roberto, passe um chamado do Carlos para "Em atendimento". Como Carlos, tente editar e excluir (pela URL). Deve ser negado.
+12. **Logout:** clique em Sair e tente voltar pelo botão do navegador ou abrir `index.php`. Deve pedir login.
+
+Preencha "Seu resultado" com Aprovado ou Falhou para cada um.
