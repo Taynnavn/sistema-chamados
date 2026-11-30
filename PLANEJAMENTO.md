@@ -70,4 +70,4 @@ Regra de ouro: **toda permissão é verificada no servidor, em `src/auth.php`**.
 
 ## 6. Modelagem
 
-Relação 1:N: um usuário tem vários chamados (`tickets.user_id` referencia `users.id`, `ON DELETE RESTRICT`, para não perder chamados sem querer). Tipos, restrições e valores padrão estão comentados em `database/schema.sql`. A tabela `login_tentativas` existe só para o bloqueio temporário.
+Relação 1:N: um usuário tem vários chamados (`tickets.user_id` referencia `users.id`, `ON DELETE RESTRICT`, para não perder chamados sem querer). A justificativa de cada tipo, restrição, valor padrão e índice, o diagrama e as limitações estão em [docs/MODELAGEM.md](docs/MODELAGEM.md). O script é `database/schema.sql`. A tabela `login_tentativas` existe só para o bloqueio temporário de login.

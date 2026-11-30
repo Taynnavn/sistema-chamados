@@ -2,7 +2,7 @@
 
 MVP de gerenciamento de chamados de suporte técnico com autenticação, autorização e segurança (Atividade Final, Desenvolvimento Full Stack 2026-2). PHP, PDO, MySQL e Bootstrap 5.
 
-Documentos: [PLANEJAMENTO.md](PLANEJAMENTO.md), [SEGURANCA.md](SEGURANCA.md), [TESTES.md](TESTES.md), [PROMPTS.md](PROMPTS.md).
+Documentos: [PLANEJAMENTO.md](PLANEJAMENTO.md), [docs/MODELAGEM.md](docs/MODELAGEM.md), [SEGURANCA.md](SEGURANCA.md), [TESTES.md](TESTES.md), [PROMPTS.md](PROMPTS.md).
 
 ## Como instalar (XAMPP, Windows)
 
