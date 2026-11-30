@@ -34,7 +34,7 @@ Quem se cadastra em `cadastro.php` sempre vira funcionário.
   php -S 127.0.0.1:8081 -t public      (em um terminal)
   bash database/testar.sh              (em outro)
   ```
-  O script **recria o banco** `chamados` e roda 167 verificações. Não use em banco com dados que importam.
+  O script **recria o banco** `chamados` e roda 170 verificações. Não use em banco com dados que importam.
 
 ## Estrutura
 

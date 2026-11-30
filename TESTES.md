@@ -4,7 +4,7 @@ Resultado dos testes de segurança e funcionais. Contas usadas: Carlos e Mariana
 
 **Ambiente dos testes automáticos:** PHP 8.3 (servidor embutido) e MariaDB 10.11 em Linux. **Ainda não foram repetidos no XAMPP do aluno**: refaça pelo menos o passo a passo manual abaixo no seu computador e anote o resultado na coluna "Seu resultado".
 
-Script: `database/testar.sh` (167 verificações, recria o banco). Resultado: **167 ok, 0 falha(s)** na última execução, depois da correção descrita em SEGURANCA.md, seção 3.
+Script: `database/testar.sh` (170 verificações, recria o banco). Resultado: **170 ok, 0 falha(s)** na última execução, depois da correção descrita em SEGURANCA.md, seção 3.
 
 ## 1. Checklist de auditoria (12 testes)
 
@@ -43,7 +43,7 @@ Primeira execução: o teste 10 falhou (logout sem token passou). Causa e corre�
 | Paginação: 10 por página, rodapé com total, Anterior e Próxima, página inválida ou fora do limite é ajustada, links mantêm a busca | Aprovado |
 | Auditoria: login ok, falha, cadastro, criar, editar, excluir, mudar status e logout são gravados; senha e hash nunca aparecem; logout sem token não é gravado; só o admin abre `admin/auditoria.php` | Aprovado |
 | Bloqueio: 5 senhas erradas e a 6ª tentativa é bloqueada mesmo com a senha certa | Aprovado |
-| Expiração por inatividade (envelhecendo manualmente o arquivo de sessão): redireciona ao login | Aprovado (manual, não está no script) |
+| Expiração por inatividade: o script envelhece o arquivo de sessão em 31 minutos; redireciona ao login e não volta sozinha | Aprovado (no script; se o `session.save_path` for outro, o teste avisa que foi pulado) |
 | Aparência a 360 px e no navegador real | **Não testado** |
 | XSS executando de fato no navegador | **Não testado** em navegador; verificado só pelo HTML devolvido e pelos cabeçalhos |
 

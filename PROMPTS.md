@@ -13,7 +13,7 @@ Neste desenvolvimento, o aluno enviou à IA apenas o PDF da atividade ("AF.pdf")
 | 1. Planejamento | "Analise os requisitos... Organize um backlog técnico priorizado... defina critérios de aceitação. Ainda não escreva código." | Resultou em `PLANEJAMENTO.md` (backlog B01 a B14, decisões D1 a D10). |
 | 2. Modelagem | "Proponha a modelagem relacional... gere o script SQL... e um script seguro de inicialização contendo um administrador, dois funcionários e chamados de exemplo." | Resultou em `database/schema.sql` e `database/inicializar.php`. As senhas são sorteadas, não ficam no código. |
 | 3. Implementação | "Implemente a próxima funcionalidade do backlog aprovado. Respeite os requisitos de segurança..." | Páginas em `public/`, funções em `src/`. Feito em blocos: autenticação, depois CRUD, depois área do administrador. |
-| 4. Auditoria | "Atue como auditor de segurança... Identifique falhas concretas..." | Em vez de só pedir uma análise, foi escrito `database/testar.sh` com 167 verificações. Ele achou uma falha real (token CSRF vazio aceito) e, numa segunda rodada, mais duas (A2 e A3), todas corrigidas e documentadas em `SEGURANCA.md`. |
+| 4. Auditoria | "Atue como auditor de segurança... Identifique falhas concretas..." | Em vez de só pedir uma análise, foi escrito `database/testar.sh` com 170 verificações. Ele achou uma falha real (token CSRF vazio aceito) e, numa segunda rodada, mais duas (A2 e A3), todas corrigidas e documentadas em `SEGURANCA.md`. |
 
 ## Sugestões da IA que foram revisadas
 

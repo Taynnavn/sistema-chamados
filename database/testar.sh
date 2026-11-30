@@ -324,6 +324,21 @@ tem "página mostra as ações" "$(corpo $JR3 $B/admin/auditoria.php)" "status_a
 igual "página em lista (pagina[]) responde 200" "$(code $JR3 "$B/admin/auditoria.php?pagina[]=2")" 200
 sql "DELETE FROM users WHERE email='nova@empresa.test'"
 
+echo "== Expiração por inatividade (30 min)"
+JE=$d/expira
+entrar $JE carlos@empresa.test >/dev/null
+SID_E=$(sessao $JE)
+ARQ="$(php -r 'echo session_save_path() ?: sys_get_temp_dir();')/sess_$SID_E"
+if [ -f "$ARQ" ]; then
+  igual "sessão recém-criada funciona (200)" "$(code $JE $B/index.php)" 200
+  sed -i "s/ultimo_acesso|i:[0-9]*;/ultimo_acesso|i:$(( $(date +%s) - 1900 ));/" "$ARQ"
+  R=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -b $JE -c $JE $B/index.php)
+  tem "sessão parada há 31 min é mandada ao login" "$R" "login.php"
+  igual "sessão expirada não volta sozinha (precisa de novo login)" "$(code $JE $B/index.php)" 303
+else
+  echo "pulado: não achei o arquivo de sessão em $ARQ (ajuste session.save_path)"
+fi
+
 echo; echo "Resultado: $OK ok, $FALHA falha(s)"
 rm -rf $d
 [ $FALHA -eq 0 ]
