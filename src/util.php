@@ -58,7 +58,9 @@ function exigir_post_com_csrf()
         pagina_erro(405, 'Método não permitido.');
     }
     $enviado = $_POST['csrf'] ?? '';
-    if (!is_string($enviado) || !hash_equals($_SESSION['csrf'] ?? '', $enviado)) {
+    $esperado = $_SESSION['csrf'] ?? '';
+    // Token vazio nunca vale (sessão sem token + campo vazio não pode passar).
+    if (!is_string($enviado) || $esperado === '' || $enviado === '' || !hash_equals($esperado, $enviado)) {
         pagina_erro(403, 'Requisição inválida (token CSRF).');
     }
 }
