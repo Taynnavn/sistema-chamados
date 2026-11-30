@@ -68,7 +68,7 @@ tem "filtro por status funciona no painel do admin" "$(corpo $JR "$B/admin/index
 
 echo "== Painel: indicadores calculados no banco (RF05)"
 tem "admin: pendentes = $(sql "SELECT COUNT(*) FROM tickets WHERE status='pendente'")" "$(corpo $JR $B/admin/index.php | tr -d '\n ')" "<divclass=\"display-6\">$(sql "SELECT COUNT(*) FROM tickets WHERE status='pendente'")</div>"
-igual "Carlos: total de cartões = chamados dele (3 números somam 3)" "$(corpo $JC $B/index.php | grep -o 'display-6">[0-9]*' | sed 's/.*>//' | paste -sd+ | bc)" 3
+igual "Carlos: total de cartões = chamados dele (3 números somam 3)" "$(corpo $JC $B/index.php | grep -o 'display-6">[0-9]*' | sed 's/.*>//' | awk '{s+=$1} END{print s+0}')" 3
 
 echo "== 4. IDOR (Carlos tenta chamados da Mariana)"
 igual "ver chamado alheio dá 404" "$(code $JC "$B/chamado-ver.php?id=$T_M_PEND")" 404
