@@ -51,6 +51,6 @@ Senhas com `password_hash`; sessão validada no servidor; perfil verificado em `
 
 ## Limites conhecidos
 
-Sem HTTPS no XAMPP local (em produção, é obrigatório e o cookie passa a ser `Secure` automaticamente); sem paginação nem registro de auditoria; sem recuperação de senha. Veja [SEGURANCA.md](SEGURANCA.md).
+Sem HTTPS no XAMPP local (em produção, é obrigatório e o cookie passa a ser `Secure` automaticamente); sem registro de auditoria; sem recuperação de senha. Veja [SEGURANCA.md](SEGURANCA.md).
 
 Os dados do projeto são todos fictícios. `src/config.php` não vai para o Git.

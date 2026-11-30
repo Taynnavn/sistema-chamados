@@ -64,7 +64,7 @@ igual "Mariana em admin/index.php dá 403" "$(code $JM $B/admin/index.php)" 403
 igual "admin abre admin/index.php (200)" "$(code $JR $B/admin/index.php)" 200
 tem "painel do admin tem o título próprio" "$(corpo $JR $B/admin/index.php)" "Painel do administrador"
 nao_tem "painel do funcionário não tem o título do admin" "$(corpo $JC $B/index.php)" "Painel do administrador"
-tem "filtro por status funciona no painel do admin" "$(corpo $JR "$B/admin/index.php?status=resolvido")" "Filtrando por"
+tem "filtro por status funciona no painel do admin" "$(corpo $JR "$B/admin/index.php?status=resolvido")" "Status: <strong>"
 
 echo "== Painel: indicadores calculados no banco (RF05)"
 tem "admin: pendentes = $(sql "SELECT COUNT(*) FROM tickets WHERE status='pendente'")" "$(corpo $JR $B/admin/index.php | tr -d '\n ')" "<divclass=\"display-6\">$(sql "SELECT COUNT(*) FROM tickets WHERE status='pendente'")</div>"
@@ -240,6 +240,43 @@ T=$(token $JR "$B/admin/chamado.php?id=$T_C_PEND")
 R=$(curl -s -b $JR -c $JR -d "csrf=$T&status[]=em_atendimento&resposta[]=x" "$B/admin/chamado.php?id=$T_C_PEND")
 tem "F2: admin com status em lista é recusado" "$R" "não permitida"
 mysql -uroot -e "USE chamados; DELETE FROM login_tentativas;"
+
+echo "== Busca e paginação"
+JC2=$d/carlos2; JR2=$d/roberto2
+entrar $JC2 carlos@empresa.test >/dev/null; entrar $JR2 roberto@empresa.test >/dev/null
+TIT_M=$(sql "SELECT titulo FROM tickets WHERE user_id=$MARI LIMIT 1")
+tem "Carlos busca pelo título e acha" "$(corpo $JC2 "$B/index.php?q=Impressora")" "Impressora indisponível"
+nao_tem "busca de Carlos não mostra chamado da Mariana" "$(corpo $JC2 "$B/index.php?q=${TIT_M%% *}")" "$TIT_M"
+tem "busca sem resultado mostra aviso" "$(corpo $JC2 "$B/index.php?q=zzzxyz")" "Nenhum chamado encontrado"
+tem "admin busca pelo nome do autor" "$(corpo $JR2 "$B/admin/index.php?q=Mariana")" "$TIT_M"
+nao_tem "funcionário NÃO busca por nome de autor" "$(corpo $JC2 "$B/index.php?q=Mariana")" "$TIT_M"
+nao_tem "% digitado não vira curinga" "$(corpo $JC2 "$B/index.php?q=%25")" "Impressora indisponível"
+nao_tem "_ digitado não vira curinga" "$(corpo $JC2 "$B/index.php?q=_")" "Impressora indisponível"
+igual "injeção SQL na busca responde 200" "$(code $JC2 "$B/index.php?q=%27%20OR%20%271%27=%271")" 200
+nao_tem "injeção SQL na busca não vaza chamado alheio" "$(corpo $JC2 "$B/index.php?q=%27%20OR%20%271%27=%271")" "Computador lento"
+igual "busca em lista (q[]) responde 200" "$(code $JC2 "$B/index.php?q[]=a")" 200
+igual "busca gigante responde 200" "$(code $JC2 "$B/index.php?q=$(printf 'a%.0s' $(seq 1 500))")" 200
+tem "termo buscado aparece escapado" "$(corpo $JC2 "$B/index.php?q=%3Cscript%3Ealert(1)%3C/script%3E")" "&lt;script&gt;"
+nao_tem "termo buscado não aparece cru" "$(corpo $JC2 "$B/index.php?q=%3Cscript%3Ealert(1)%3C/script%3E")" "<script>alert(1)"
+# 25 chamados extras do Carlos, para ter várias páginas de 10
+for i in $(seq 1 25); do sql "INSERT INTO tickets (user_id,titulo,descricao,categoria) VALUES ($CARLOS,'Extra $i','teste de paginação','outros')"; done
+TOTAL_C=$(sql "SELECT COUNT(*) FROM tickets WHERE user_id=$CARLOS"); NP=$(( (TOTAL_C+9)/10 ))
+igual "página 1 mostra 10 chamados" "$(corpo $JC2 "$B/index.php" | grep -c 'chamado-ver.php?id=')" 10
+tem "rodapé informa o total e as páginas" "$(corpo $JC2 "$B/index.php")" "$TOTAL_C chamado(s), página 1 de $NP"
+igual "última página mostra o resto" "$(corpo $JC2 "$B/index.php?pagina=$NP" | grep -c 'chamado-ver.php?id=')" $((TOTAL_C-(NP-1)*10))
+tem "página 1 tem link Próxima" "$(corpo $JC2 "$B/index.php")" "Próxima"
+nao_tem "página 1 não tem Anterior" "$(corpo $JC2 "$B/index.php")" "Anterior"
+tem "última página tem Anterior" "$(corpo $JC2 "$B/index.php?pagina=$NP")" "Anterior"
+nao_tem "última página não tem Próxima" "$(corpo $JC2 "$B/index.php?pagina=$NP")" "Próxima"
+tem "página 99 é ajustada para a última" "$(corpo $JC2 "$B/index.php?pagina=99")" "página $NP de $NP"
+tem "página negativa vira a 1" "$(corpo $JC2 "$B/index.php?pagina=-5")" "página 1 de $NP"
+tem "página com texto vira a 1" "$(corpo $JC2 "$B/index.php?pagina=abc")" "página 1 de $NP"
+igual "página em lista responde 200" "$(code $JC2 "$B/index.php?pagina[]=2")" 200
+tem "link da paginação mantém a busca" "$(corpo $JC2 "$B/index.php?q=Extra")" "q=Extra&amp;pagina=2"
+tem "busca + paginação: 25 resultados" "$(corpo $JC2 "$B/index.php?q=Extra")" "25 chamado(s), página 1 de 3"
+igual "paginação do funcionário não vaza chamados alheios" "$(corpo $JC2 "$B/index.php?pagina=1" | grep -c 'Computador lento')" 0
+tem "admin pagina todos os chamados" "$(corpo $JR2 "$B/admin/index.php")" "página 1 de"
+sql "DELETE FROM tickets WHERE titulo LIKE 'Extra %'"
 
 echo; echo "Resultado: $OK ok, $FALHA falha(s)"
 rm -rf $d

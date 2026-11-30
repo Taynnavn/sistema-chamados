@@ -17,7 +17,7 @@ Script: `database/testar.sh` (113 verificações, recria o banco). Resultado: **
 | 5 | Escalonamento de privilégios | Cadastro com `perfil=admin`, `role=admin`, `is_admin=1`; insert sem perfil direto no banco | Usuário criado como funcionário; ainda 1 admin | Aprovado | |
 | 6 | Acesso administrativo indevido | Carlos abre `admin/index.php`, `admin/chamado.php` e `admin/excluir.php` e faz POST com token válido | 403 e chamado intacto | Aprovado | |
 | 7 | Manipulação de status | Carlos manda `status=resolvido`, `resposta` e `user_id` extras ao editar e ao criar; tenta a rota do admin | Campos ignorados; nasce pendente; dono = Carlos; rota do admin dá 403 | Aprovado | |
-| 8 | SQL Injection | Login com `' OR '1'='1`; título com `'); DROP TABLE tickets;--`; filtro `status=pendente' OR '1'='1` | Entra como dado, tabelas intactas, filtro inválido ignorado | Aprovado | |
+| 8 | SQL Injection | Login com `' OR '1'='1`; título com `'); DROP TABLE tickets;--`; filtro `status=pendente' OR '1'='1`; busca `' OR '1'='1` | Entra como dado, tabelas intactas, filtro inválido ignorado | Aprovado | |
 | 9 | XSS | Título `<script>alert(1)</script>` e descrição `<img src=x onerror=alert(2)>`, vistos por Carlos, Roberto e no painel | Aparece como texto (`&lt;script&gt;`); CSP bloqueia scripts | Aprovado | |
 | 10 | CSRF | POST sem token e com token errado em criar, excluir, admin, login, cadastro e logout; logout por GET | 403 (405 no GET) e nada gravado | Aprovado (após correção) | |
 | 11 | Restrição de edição | Carlos tenta editar e excluir (GET e POST) chamado em atendimento | 403 e chamado intacto | Aprovado | |

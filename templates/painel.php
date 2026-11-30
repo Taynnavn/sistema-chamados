@@ -20,8 +20,22 @@ $cores = ['pendente' => 'warning', 'em_atendimento' => 'info', 'resolvido' => 's
   <?php endforeach; ?>
 </div>
 
-<?php if ($filtro !== ''): ?>
-  <p>Filtrando por <strong><?= e(STATUS[$filtro]) ?></strong>. <a href="<?= e(url($pagina_painel)) ?>">Ver todos</a></p>
+<form method="get" action="<?= e(url($pagina_painel)) ?>" class="row g-2 mb-3">
+  <?php if ($filtro !== ''): ?><input type="hidden" name="status" value="<?= e($filtro) ?>"><?php endif; ?>
+  <div class="col">
+    <label class="visually-hidden" for="q">Buscar chamados</label>
+    <input class="form-control" id="q" name="q" maxlength="100" value="<?= e($busca) ?>"
+           placeholder="<?= $admin ? 'Buscar por título, descrição ou autor' : 'Buscar por título ou descrição' ?>">
+  </div>
+  <div class="col-auto"><button class="btn btn-primary">Buscar</button></div>
+</form>
+
+<?php if ($filtro !== '' || $busca !== ''): ?>
+  <p>
+    <?php if ($filtro !== ''): ?>Status: <strong><?= e(STATUS[$filtro]) ?></strong>. <?php endif; ?>
+    <?php if ($busca !== ''): ?>Busca: <strong><?= e($busca) ?></strong>. <?php endif; ?>
+    <a href="<?= e(url($pagina_painel)) ?>">Limpar</a>
+  </p>
 <?php endif; ?>
 
 <?php if (!$chamados): ?>
@@ -44,5 +58,20 @@ $cores = ['pendente' => 'warning', 'em_atendimento' => 'info', 'resolvido' => 's
       </tbody>
     </table>
   </div>
+  <nav aria-label="Paginação" class="d-flex flex-wrap gap-2 align-items-center">
+    <span class="small text-body-secondary"><?= e($total) ?> chamado(s), página <?= e($pagina_atual) ?> de <?= e($total_paginas) ?></span>
+    <?php
+    $consulta = array_filter(['status' => $filtro, 'q' => $busca], 'strlen');
+    $link = function ($n) use ($pagina_painel, $consulta) {
+        return url($pagina_painel . '?' . http_build_query($consulta + ['pagina' => $n]));
+    };
+    ?>
+    <?php if ($pagina_atual > 1): ?>
+      <a class="btn btn-sm btn-outline-secondary" href="<?= e($link($pagina_atual - 1)) ?>">Anterior</a>
+    <?php endif; ?>
+    <?php if ($pagina_atual < $total_paginas): ?>
+      <a class="btn btn-sm btn-outline-secondary" href="<?= e($link($pagina_atual + 1)) ?>">Próxima</a>
+    <?php endif; ?>
+  </nav>
 <?php endif; ?>
 <?php

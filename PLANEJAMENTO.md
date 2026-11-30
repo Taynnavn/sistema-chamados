@@ -9,7 +9,7 @@ Sistema seguro de chamados de suporte técnico (Atividade Final, Desenvolvimento
 | Quem usa? | Funcionário (abre e acompanha chamados) e Administrador (atende todos). |
 | O que não pode acontecer? | Um funcionário ver, alterar ou apagar chamado de outro; virar administrador; mudar status; contornar regras pela URL ou escondendo/mostrando botões. |
 | O que é MVP? | Cadastro, login e logout, CRUD de chamados do funcionário, atendimento pelo administrador (status e resposta), painel com indicadores e os requisitos RS01 a RS10. |
-| O que ficou como extra? | Bloqueio por tentativas, expiração por inatividade, filtro por status, testes automatizados. |
+| O que ficou como extra? | Bloqueio por tentativas, expiração por inatividade, filtro por status, pesquisa por texto, paginação, testes automatizados. |
 | O que ficou de fora? | Paginação e registro de auditoria. |
 
 ## 2. Priorização (MoSCoW)
@@ -17,8 +17,8 @@ Sistema seguro de chamados de suporte técnico (Atividade Final, Desenvolvimento
 | Prioridade | Itens |
 |---|---|
 | Must | RF01 a RF05 e RS01 a RS10 |
-| Should | Bloqueio temporário de login; expiração por inatividade; filtro por status; testes automatizados |
-| Could | Pesquisa por texto; paginação; registro de auditoria |
+| Should | Bloqueio temporário de login; expiração por inatividade; filtro por status; pesquisa por texto; paginação; testes automatizados |
+| Could | Registro de auditoria |
 | Won't | Recuperação de senha; envio de e-mail; anexos; gestão de usuários pela tela |
 
 ## 3. Backlog técnico
