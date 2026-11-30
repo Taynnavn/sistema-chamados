@@ -18,7 +18,7 @@ $aviso = pegar_aviso();
     <a class="navbar-brand" href="<?= e(url('index.php')) ?>">Chamados</a>
     <?php if ($usuario): ?>
       <div class="d-flex flex-wrap gap-2 align-items-center ms-auto">
-        <a class="btn btn-sm btn-outline-light" href="<?= e(url('index.php')) ?>">Painel</a>
+        <a class="btn btn-sm btn-outline-light" href="<?= e(url($usuario['perfil'] === 'admin' ? 'admin/index.php' : 'index.php')) ?>">Painel</a>
         <?php if ($usuario['perfil'] === 'funcionario'): ?>
           <a class="btn btn-sm btn-outline-light" href="<?= e(url('chamado-novo.php')) ?>">Novo chamado</a>
         <?php endif; ?>

@@ -39,7 +39,7 @@ Quem se cadastra em `cadastro.php` sempre vira funcionário.
 ## Estrutura
 
 ```
-public/      páginas; public/admin/ tem as rotas do administrador
+public/      páginas do funcionário; public/admin/ é a área do administrador (painel e chamados)
 src/         conexao.php, auth.php (permissões), util.php (escape, CSRF, validação), config.exemplo.php
 templates/   topo, rodapé e formulário de chamado
 database/    schema.sql, inicializar.php, testar.sh

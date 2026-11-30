@@ -45,7 +45,7 @@ Ordem de execução: B01, B02, B03, B04, B05, B06, B12, B07, B08, B09, B10, B11,
 ## 4. Arquitetura simples
 
 ```
-public/     páginas (login, cadastro, painel, chamados) e public/admin/ (rotas do administrador)
+public/     páginas (login, cadastro, painel, chamados) e public/admin/ (área própria do administrador, com painel em admin/index.php)
 src/        conexao.php (sessão, PDO, cabeçalhos), auth.php (login e permissões), util.php (escape, CSRF, validação)
 templates/  topo.php, rodape.php, form-chamado.php
 database/   schema.sql, inicializar.php, testar.sh

@@ -8,7 +8,7 @@ Medidas implementadas, onde estão no código e por quê. Os resultados dos test
 |---|---|---|---|
 | RS01 | Proteção de senhas | `password_hash()` no cadastro e no script de inicialização; `password_verify()` no login. Nenhuma senha em texto puro no banco. | `public/cadastro.php`, `public/login.php`, `database/inicializar.php` |
 | RS02 | Páginas privadas | Toda página privada começa com `exigir_login()`. Sem sessão válida, vai para o login. A sessão é conferida no servidor, e o usuário é relido do banco. | `src/auth.php` |
-| RS03 | Permissões por perfil | `exigir_perfil('admin')` nas rotas do administrador e `exigir_perfil('funcionario')` nas do funcionário. Perfil errado recebe 403. | `src/auth.php`, `public/admin/*` |
+| RS03 | Permissões por perfil | `exigir_perfil('admin')` nas rotas do administrador e `exigir_perfil('funcionario')` nas do funcionário. Perfil errado recebe 403. | `src/auth.php`, `public/admin/*` (inclui o painel `admin/index.php`; o admin que abre `index.php` é redirecionado para a área dele) |
 | RS04 | SQL Injection | PDO com `ATTR_EMULATE_PREPARES = false` (prepared statements de verdade) e parâmetros nomeados em todas as consultas. Filtros e IDs passam por lista de valores permitidos ou validação de inteiro antes. | `src/conexao.php`, todas as páginas |
 | RS05 | XSS | Toda saída passa por `e()` (`htmlspecialchars` com `ENT_QUOTES`). Além disso, a Content-Security-Policy tem `script-src 'none'`. | `src/util.php`, `src/conexao.php` |
 | RS06 | IDOR | Consultas do funcionário incluem `AND user_id = :u`. Chamado de outra pessoa responde 404. UPDATE e DELETE repetem `user_id` no WHERE. | `public/chamado-*.php` |

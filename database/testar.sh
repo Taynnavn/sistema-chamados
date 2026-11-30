@@ -28,7 +28,7 @@ T_M_PEND=$(sql "SELECT id FROM tickets WHERE user_id=$MARI AND status='pendente'
 T_M_ATEND=$(sql "SELECT id FROM tickets WHERE user_id=$MARI AND status='em_atendimento'")
 
 echo "== 1. Acesso sem autenticação"
-for p in index.php chamado-novo.php "chamado-ver.php?id=$T_C_PEND" "chamado-editar.php?id=$T_C_PEND" "admin/chamado.php?id=$T_C_PEND" "admin/excluir.php?id=$T_C_PEND"; do
+for p in index.php admin/index.php chamado-novo.php "chamado-ver.php?id=$T_C_PEND" "chamado-editar.php?id=$T_C_PEND" "admin/chamado.php?id=$T_C_PEND" "admin/excluir.php?id=$T_C_PEND"; do
   R=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -b $JA -c $JA "$B/$p")
   tem "anônimo em /$p é mandado ao login" "$R" "login.php"
 done
@@ -52,12 +52,22 @@ igual "Roberto (admin) entra (303)" "$(entrar $JR roberto@empresa.test)" 303
 R=$(corpo $JC $B/index.php)
 tem "Carlos vê o próprio chamado" "$R" "Impressora indisponível"
 nao_tem "Carlos NÃO vê chamado da Mariana" "$R" "Computador lento"
-R=$(corpo $JR $B/index.php)
+R=$(corpo $JR $B/admin/index.php)
 tem "admin vê chamados de todos" "$R" "Computador lento"
 tem "admin vê o autor" "$R" "Mariana"
 
+echo "== Área própria de cada perfil (RF02)"
+R=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -b $JR -c $JR $B/index.php)
+tem "admin em index.php é levado a admin/index.php" "$R" "admin/index.php"
+igual "Carlos em admin/index.php dá 403" "$(code $JC $B/admin/index.php)" 403
+igual "Mariana em admin/index.php dá 403" "$(code $JM $B/admin/index.php)" 403
+igual "admin abre admin/index.php (200)" "$(code $JR $B/admin/index.php)" 200
+tem "painel do admin tem o título próprio" "$(corpo $JR $B/admin/index.php)" "Painel do administrador"
+nao_tem "painel do funcionário não tem o título do admin" "$(corpo $JC $B/index.php)" "Painel do administrador"
+tem "filtro por status funciona no painel do admin" "$(corpo $JR "$B/admin/index.php?status=resolvido")" "Filtrando por"
+
 echo "== Painel: indicadores calculados no banco (RF05)"
-tem "admin: pendentes = $(sql "SELECT COUNT(*) FROM tickets WHERE status='pendente'")" "$(corpo $JR $B/index.php | tr -d '\n ')" "<divclass=\"display-6\">$(sql "SELECT COUNT(*) FROM tickets WHERE status='pendente'")</div>"
+tem "admin: pendentes = $(sql "SELECT COUNT(*) FROM tickets WHERE status='pendente'")" "$(corpo $JR $B/admin/index.php | tr -d '\n ')" "<divclass=\"display-6\">$(sql "SELECT COUNT(*) FROM tickets WHERE status='pendente'")</div>"
 igual "Carlos: total de cartões = chamados dele (3 números somam 3)" "$(corpo $JC $B/index.php | grep -o 'display-6">[0-9]*' | sed 's/.*>//' | paste -sd+ | bc)" 3
 
 echo "== 4. IDOR (Carlos tenta chamados da Mariana)"
@@ -128,7 +138,7 @@ for quem in "Carlos:$JC:chamado-ver.php" "Roberto:$JR:admin/chamado.php"; do
   nao_tem "$nome: <img onerror> não aparece cru" "$R" "<img src=x"
   tem "$nome: aparece escapado" "$R" "&lt;script&gt;"
 done
-nao_tem "painel do admin também escapa" "$(corpo $JR $B/index.php)" "<script>alert(1)"
+nao_tem "painel do admin também escapa" "$(corpo $JR $B/admin/index.php)" "<script>alert(1)"
 H=$(curl -sI $B/login.php)
 tem "cabeçalho CSP bloqueia scripts" "$H" "script-src 'none'"
 tem "cabeçalho X-Content-Type-Options" "$H" "nosniff"
@@ -172,7 +182,6 @@ igual "exclui o próprio chamado pendente (303)" "$(code $JC -d "csrf=$T&id=$MID
 igual "chamado removido" "$(sql "SELECT COUNT(*) FROM tickets WHERE id=$MID")" 0
 
 echo "== Fluxo do administrador"
-T=$(token $JR "$B/index.php"); T=${T:-$(token $JR "$B/admin/chamado.php?id=$T_C_PEND")}
 T=$(token $JR "$B/admin/chamado.php?id=$T_C_PEND")
 igual "admin pula pendente -> resolvido (rejeitado, 200 com erro)" "$(code $JR -d "csrf=$T&status=resolvido&resposta=x" "$B/admin/chamado.php?id=$T_C_PEND")" 200
 igual "status continua pendente" "$(sql "SELECT status FROM tickets WHERE id=$T_C_PEND")" pendente

@@ -72,7 +72,7 @@ require __DIR__ . '/../../templates/topo.php';
     </div>
     <button class="btn btn-primary">Salvar</button>
     <a class="btn btn-outline-danger" href="<?= e(url('admin/excluir.php?id=' . $c['id'])) ?>">Excluir chamado</a>
-    <a class="btn btn-link" href="<?= e(url('index.php')) ?>">Voltar</a>
+    <a class="btn btn-link" href="<?= e(url('admin/index.php')) ?>">Voltar</a>
   </form>
 </div></div>
 <?php require __DIR__ . '/../../templates/rodape.php'; ?>

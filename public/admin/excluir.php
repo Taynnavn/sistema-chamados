@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exigir_post_com_csrf();
     $pdo->prepare('DELETE FROM tickets WHERE id = :id')->execute(['id' => $id]);
     avisar('Chamado excluído.');
-    redirecionar('index.php');
+    redirecionar('admin/index.php');
 }
 $pagina = 'Excluir chamado';
 require __DIR__ . '/../../templates/topo.php';
