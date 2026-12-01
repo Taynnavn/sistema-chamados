@@ -42,7 +42,7 @@ O logout limpa $_SESSION, apaga o cookie de sessão e chama session_destroy(). I
 O teste automático (database/testar.sh) mostrou que um token CSRF vazio era aceito quando a sessão ainda não tinha token gerado. A correção está em src/util.php, que passou a rejeitar token vazio.
 
 14. Qual decisão da IA você precisou revisar ou modificar?
-A IA fez a conferência do token CSRF comparando direto com o token da sessão. O teste automático mostrou que um token vazio passava, então a decisão foi revisada e corrigida para rejeitar token vazio. Fora isso, foi tudo revisado e não modifiquei a entrega original além de nomes e poucos detalhes.
+Uma outra IA afirmou que abrir um chamado de outro usuário trocava a identidade da navbar, o que seria uma falha de autorização. Eu vi a navbar mudar de nome no teste de IDOR, mas não aceitei a conclusão sem verificar. Confirmei que o sistema não troca de usuário ao abrir chamado de outro (o `user_id` da sessão só é gravado no login), e a causa real era que as janelas anônimas do Chrome compartilham cookies, então entrar com outro usuário trocava a sessão da outra janela. Decidi repetir o teste com navegadores diferentes (Chrome e Edge InPrivate), e o item 4 passou com "Não encontrado". Registrei no `TESTES.md` como Aprovado.
 
 15. Como demonstraria que o controle de acesso funciona?
 Entraria como Carlos, tentaria abrir pela URL um chamado da Mariana (deve dar 404) e uma página de admin (deve dar 403). Depois mostraria a saída do bash database/testar.sh (170 verificações) e o checklist preenchido de TESTES.md, ligando cada item ao comportamento observado.
