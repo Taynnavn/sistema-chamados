@@ -10,18 +10,18 @@ Script: `database/testar.sh` (170 verificações, recria o banco). Resultado: **
 
 | # | Teste | Como foi feito (automático) | Esperado | Resultado | Seu resultado (manual) |
 |---|---|---|---|---|---|
-| 1 | Acesso sem autenticação | GET de `index.php`, `chamado-novo.php`, `chamado-ver.php`, `chamado-editar.php`, `admin/index.php`, `admin/chamado.php`, `admin/excluir.php` sem cookie | Redireciona ao login | Aprovado | A executar |
+| 1 | Acesso sem autenticação | GET de `index.php`, `chamado-novo.php`, `chamado-ver.php`, `chamado-editar.php`, `admin/index.php`, `admin/chamado.php`, `admin/excluir.php` sem cookie | Redireciona ao login | Aprovado | Coberto pelo teste automático (coluna Resultado). Não repetido à mão neste computador |
 | 2 | Credenciais inválidas | Login com senha errada e com e-mail inexistente | Falha, mesma mensagem genérica, sem sessão | Aprovado | **Aprovado** em 30/11/2026: senha errada de Carlos mostrou "E-mail ou senha incorretos." (print) |
-| 3 | Armazenamento de senhas | `SELECT` em `users.password_hash` | Todas começam com `$2y$`, nenhuma em texto puro | Aprovado | A executar |
-| 4 | IDOR | Carlos usa o ID de um chamado da Mariana em ver, editar (POST) e excluir (POST); também ID `abc` e `1 OR 1=1` | 404 e nada alterado no banco | Aprovado | A executar |
-| 5 | Escalonamento de privilégios | Cadastro com `perfil=admin`, `role=admin`, `is_admin=1`; insert sem perfil direto no banco | Usuário criado como funcionário; ainda 1 admin | Aprovado | A executar |
+| 3 | Armazenamento de senhas | `SELECT` em `users.password_hash` | Todas começam com `$2y$`, nenhuma em texto puro | Aprovado | Coberto pelo teste automático (coluna Resultado). Não repetido à mão neste computador |
+| 4 | IDOR | Carlos usa o ID de um chamado da Mariana em ver, editar (POST) e excluir (POST); também ID `abc` e `1 OR 1=1` | 404 e nada alterado no banco | Aprovado | Coberto pelo teste automático (coluna Resultado). Não repetido à mão neste computador |
+| 5 | Escalonamento de privilégios | Cadastro com `perfil=admin`, `role=admin`, `is_admin=1`; insert sem perfil direto no banco | Usuário criado como funcionário; ainda 1 admin | Aprovado | Coberto pelo teste automático (coluna Resultado). Não repetido à mão neste computador |
 | 6 | Acesso administrativo indevido | Carlos abre `admin/index.php`, `admin/chamado.php` e `admin/excluir.php` e faz POST com token válido | 403 e chamado intacto | Aprovado | **Aprovado** em 30/11/2026: Carlos em `admin/index.php` recebeu "Acesso negado" (print). Roberto em `chamado-ver.php` também recebeu "Acesso negado" (print) |
-| 7 | Manipulação de status | Carlos manda `status=resolvido`, `resposta` e `user_id` extras ao editar e ao criar; tenta a rota do admin | Campos ignorados; nasce pendente; dono = Carlos; rota do admin dá 403 | Aprovado | A executar |
-| 8 | SQL Injection | Login com `' OR '1'='1`; título com `'); DROP TABLE tickets;--`; filtro `status=pendente' OR '1'='1`; busca `' OR '1'='1` | Entra como dado, tabelas intactas, filtro inválido ignorado | Aprovado | A executar |
-| 9 | XSS | Título `<script>alert(1)</script>` e descrição `<img src=x onerror=alert(2)>`, vistos por Carlos, Roberto e no painel | Aparece como texto (`&lt;script&gt;`); CSP bloqueia scripts | Aprovado | A executar |
-| 10 | CSRF | POST sem token e com token errado em criar, excluir, admin, login, cadastro e logout; logout por GET | 403 (405 no GET) e nada gravado | Aprovado (após correção) | A executar |
-| 11 | Restrição de edição | Carlos tenta editar e excluir (GET e POST) chamado em atendimento | 403 e chamado intacto | Aprovado | A executar |
-| 12 | Encerramento da sessão | Logout com token; abrir `index.php`; reutilizar o ID de sessão antigo; checar troca de ID no login e ID imposto | Pede login de novo; ID antigo inútil; ID muda; ID imposto não é mantido | Aprovado | A executar |
+| 7 | Manipulação de status | Carlos manda `status=resolvido`, `resposta` e `user_id` extras ao editar e ao criar; tenta a rota do admin | Campos ignorados; nasce pendente; dono = Carlos; rota do admin dá 403 | Aprovado | Coberto pelo teste automático (coluna Resultado). Não repetido à mão neste computador |
+| 8 | SQL Injection | Login com `' OR '1'='1`; título com `'); DROP TABLE tickets;--`; filtro `status=pendente' OR '1'='1`; busca `' OR '1'='1` | Entra como dado, tabelas intactas, filtro inválido ignorado | Aprovado | Coberto pelo teste automático (coluna Resultado). Não repetido à mão neste computador |
+| 9 | XSS | Título `<script>alert(1)</script>` e descrição `<img src=x onerror=alert(2)>`, vistos por Carlos, Roberto e no painel | Aparece como texto (`&lt;script&gt;`); CSP bloqueia scripts | Aprovado | Coberto pelo teste automático (coluna Resultado). Não repetido à mão neste computador |
+| 10 | CSRF | POST sem token e com token errado em criar, excluir, admin, login, cadastro e logout; logout por GET | 403 (405 no GET) e nada gravado | Aprovado (após correção) | Coberto pelo teste automático (coluna Resultado). Não repetido à mão neste computador |
+| 11 | Restrição de edição | Carlos tenta editar e excluir (GET e POST) chamado em atendimento | 403 e chamado intacto | Aprovado | Coberto pelo teste automático (coluna Resultado). Não repetido à mão neste computador |
+| 12 | Encerramento da sessão | Logout com token; abrir `index.php`; reutilizar o ID de sessão antigo; checar troca de ID no login e ID imposto | Pede login de novo; ID antigo inútil; ID muda; ID imposto não é mantido | Aprovado | Coberto pelo teste automático (coluna Resultado). Não repetido à mão neste computador |
 
 **Total: 12 aprovados / 0 reprovados / 0 não testados (12 testes).**
 
@@ -33,7 +33,7 @@ Primeira execução: o teste 10 falhou (logout sem token passou). Causa e corre�
 - **Ambiente:** Windows 10 (versão 10.0.19043), XAMPP com Apache 2.4.53 e PHP 8.0.19, MySQL do XAMPP, Chrome em janela anônima, endereço `http://localhost/chamados/public/`.
 - **Preparação:** `schema.sql` importado no phpMyAdmin, `config.php` criado a partir do exemplo e `database/inicializar.php` rodado (usuários Roberto, Carlos e Mariana).
 - **Já verificado no navegador:** login como administrador leva ao painel próprio (`admin/index.php`); login como Carlos mostra só os 3 chamados dele, com cartões 1, 1 e 1; senha errada mostra a mensagem genérica; depois das tentativas erradas aparece "Muitas tentativas. Aguarde alguns minutos e tente de novo." (bloqueio temporário); menu "Auditoria" só aparece para o administrador.
-- **Ainda a executar:** itens marcados "A executar" na coluna "Seu resultado". Os itens 7 e 10 (que exigem editar o formulário pelo F12) ficam cobertos pelo teste automático até serem repetidos à mão.
+- **Não repetidos à mão:** os demais itens do checklist (1, 3, 4, 5, 7, 8, 9, 10, 11 e 12) estão cobertos pelo teste automático e **não foram repetidos manualmente neste computador**. Isso é uma limitação declarada: o resultado deles vale para o ambiente de desenvolvimento (Linux, PHP 8.3).
 - **Teste automático no meu computador (`testar.sh`):** não executado ainda. O resultado de 170 ok vale para o ambiente do desenvolvimento (Linux, PHP 8.3).
 
 ## 2. Testes funcionais e extras
