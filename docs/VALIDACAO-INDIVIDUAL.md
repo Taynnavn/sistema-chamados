@@ -12,7 +12,7 @@ Porque o banco pode ser vazado ou invadido. Se as senhas estivessem legíveis, q
 Hash é uma transformação de mão única: a partir do resultado não se chega à senha original, então só é possível comparar o hash calculado com o armazenado. Criptografia é reversível com a chave correta. Por isso senha se guarda com password_hash, e nunca com criptografia (nem em texto puro).
 
 4. Como o sistema identifica o usuário autenticado?
-No login o servidor grava o user_id em $_SESSION. O navegador guarda apenas o cookie com o ID da sessão — os dados ficam no servidor. Em cada requisição, usuario_atual() em src/auth.php lê esse ID e busca o usuário correspondente no banco, então o sistema nunca confia em dados de perfil enviados pelo cliente.
+No login o servidor grava o user_id em $_SESSION. O navegador guarda apenas o cookie com o ID da sessão, os dados ficam no servidor. Em cada requisição, usuario_atual() em src/auth.php lê esse ID e busca o usuário correspondente no banco, então o sistema nunca confia em dados de perfil enviados pelo cliente.
 
 5. Em qual arquivo ficam as permissões?
 Em src/auth.php, com as funções exigir_login() e exigir_perfil(). Cada página protegida chama uma dessas funções logo no início, antes de qualquer consulta ou exibição.
@@ -21,7 +21,7 @@ Em src/auth.php, com as funções exigir_login() e exigir_perfil(). Cada página
 Esconder no menu é só conveniência visual. Um atacante pode digitar a URL direto ou montar a requisição com outra ferramenta. A barreira real é a checagem no servidor: mesmo que o link não apareça, a página confere o perfil de novo e recusa o acesso.
 
 7. O que acontece se o funcionário trocar o ID do chamado na URL?
-A consulta inclui AND user_id = :u com o ID da sessão. Se o chamado pertencer a outra pessoa, nenhum registro é retornado e a página responde 404 — não revela nem que o chamado existe. Isso fecha o IDOR.
+A consulta inclui AND user_id = :u com o ID da sessão. Se o chamado pertencer a outra pessoa, nenhum registro é retornado e a página responde 404, não revela nem que o chamado existe. Isso fecha o IDOR.
 
 8. Prepared statements e SQL Injection.
 Com prepared statements, o SQL é enviado ao banco primeiro, já estruturado, e os valores vão depois como dados. Então aspas, OR 1=1 ou DROP TABLE digitados pelo usuário são tratados como texto comum, nunca como comando.
